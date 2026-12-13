@@ -43,7 +43,7 @@ Basis-CSS (KoliBri + Fink) und Theme, jede Komponente per `@scope` unter ihrem T
 wiegt mit Stufe-1-Theme 534 KB minifiziert / **42,9 KB gzip** und stellt die Testseiten ohne JS identisch zur
 hydrierten Seite dar: 10 KoliBri-Komponenten 0 von 97 Elementen abweichend; 18 Komponenten inklusive Fink-eigener
 211 Elemente, abweichend nur `kol-tabs`, weil Stencils Light-DOM-SSR benannte Slots nicht umhängt (Markup, nicht CSS).
-Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate`, Fink-Komponenten
+Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate` für HTML-Fragmente (E2), Fink-Komponenten
 in denselben Layern und im Fink-Theme wie KoliBri-Komponenten. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
 
 ## Ausgangslage

@@ -20,7 +20,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | B1      | A+B  | `fink-design-system/component-library`         | Fink-Komponenten an den Theme-Mechanismus anschließen (E1)      | –            | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`         | Layer-Reihenfolge im Dokument absichern                         | –            | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `fink-design-system/component-library`         | Generator `theme-ssr.min.css` (+ Map) im Build                  | B1, B2       | Bundle im Paket, 0 Abweichungen auf der Testseite            |
-| B4      | B    | `public-ui/kolibri`¹ + `component-library`     | Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR           | B3           | SSR-Seite ohne Komponenten-`<style>`                         |
+| B4      | B    | `public-ui/kolibri`¹ + `component-library`     | Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR (E2)      | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
 | B5      | B    | `public-ui/kolibri`¹                           | Benannte Slots im Light-DOM-SSR (`kol-tabs`)                    | B4           | `kol-tabs` 0 Abweichungen                                    |
 | B6      | B    | `fink-design-system/component-library`         | Treue-Prüfstand für alle 97 Komponenten in der CI               | B3, B4       | CI-Test, 0 Abweichungen                                      |
 | B7      | B    | `fink-design-system/component-library`         | Bundle auf das Minimum optimieren                               | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
@@ -44,13 +44,13 @@ Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
 
 ## Entscheidungen vor Beginn
 
-| Nr. | Frage                                             | Empfehlung / Entscheidung                                                                                                                                                                                                                                                            | betrifft       |
-| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| E1  | Layer für das CSS der 47 Fink-eigenen Komponenten | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink) | B1, B2, A1, A2 |
-| E2  | Name der Light-DOM-Option in `@public-ui/hydrate` | z. B. `renderToString(html, { shadow: false, themeStylesheet: '/…/theme-ssr.min.css' })`                                                                                                                                                                                             | B4             |
-| E3  | Wo der SSR-Bundle-Generator läuft                 | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor                                                                                                                                               | B3             |
-| E4  | Wie die App Font Awesome anfordert                | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                    | A1             |
-| E5  | Fix für benannte Slots                            | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5)                                                                                                                                           | B5             |
+| Nr. | Frage                                             | Empfehlung / Entscheidung                                                                                                                                                                                                                                                                                                                                         | betrifft       |
+| --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| E1  | Layer für das CSS der 47 Fink-eigenen Komponenten | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink)                                                                              | B1, B2, A1, A2 |
+| E2  | Light-DOM-Option in `@public-ui/hydrate`          | **entschieden:** ein Schalter `renderToString(fragment, { lightDom: true })` setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; SSR rendert nur HTML-Fragmente je Komponente und gibt nur den gerenderten Teil zurück; die Option fügt keinen `<link>` ein, die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein | B4             |
+| E3  | Wo der SSR-Bundle-Generator läuft                 | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor                                                                                                                                                                                                                            | B3             |
+| E4  | Wie die App Font Awesome anfordert                | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                                                                                                 | A1             |
+| E5  | Fix für benannte Slots                            | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5)                                                                                                                                                                                                                        | B5             |
 
 ---
 
@@ -256,16 +256,25 @@ Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs`
 **Befund:** Stencil kann es schon (`serializeShadowRoot: 'scoped'`); schreibt aber Style-Tags je Komponententyp. Fink
 rendert heute `'declarative-shadow-dom'` und KoliBri über `hydrate.setTagTransformer(transformTagName)` als `fink-*`.
 
+**Messung (Stand der Studie, `@public-ui/hydrate` 5.0.0-beta.7, Stencil 4.45.6):** `renderToString` mit
+`fullDocument: false` und `serializeShadowRoot: 'scoped'` liefert für `<kol-button>`, `<kol-badge>`, `<kol-button>` und
+mit `setTagTransformer` für `<fink-button>`, `<fink-tabs>` jeweils das Fragment ohne `<html>`/`<head>`, mit 0
+`<style>`-Tags und ohne `shadowrootmode`. Stencil schreibt die Komponenten-Styles nur in den `<head>`, den es im
+Fragment-Modus nicht ausgibt. Entfernen der Style-Tags ist damit nur für ganze Dokumente nötig.
+
 **Schritte:**
 
-1. Option nach E2: `serializeShadowRoot: 'scoped'`, danach alle `<style sty-id>` entfernen, Layer-Reihenfolge als
-   erstes `<style>` im `<head>`, `<link rel="stylesheet">` auf das Bundle.
-2. Fink-SSR-Wrapper: beide Durchläufe (Fink-Hydrate, dann KoliBri-Hydrate) mit der Option; `data-theme-mode="ssr"`
-   beibehalten, damit KoliBri vorgerenderte Komponenten nicht bis zum Theming versteckt.
-3. Client: Hydration hängt Shadow Roots an und adoptiert das Theme wie heute.
+1. Option `lightDom: true` (E2): setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; wird trotzdem ein
+   ganzes Dokument gerendert, entfernt sie alle `<style sty-id>`.
+2. Fink-SSR-Wrapper: beide Durchläufe (Fink-Hydrate, dann KoliBri-Hydrate) je Fragment mit der Option;
+   `data-theme-mode="ssr"` beibehalten, damit KoliBri vorgerenderte Komponenten nicht bis zum Theming versteckt.
+3. Doku: Die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein (Layer-Reihenfolge).
+4. Mehrere Fragmente auf einer Seite prüfen: Jeder `renderToString`-Aufruf zählt `s-id`/`c-id` ab 1. Prüfen, ob die
+   Client-Hydration bei doppelten IDs aus verschiedenen Fragmenten korrekt zuordnet; sonst ID-Präfix je Fragment.
+5. Client: Hydration hängt Shadow Roots an und adoptiert das Theme wie heute.
 
-**Abnahme:** SSR-Ausgabe ohne Komponenten-`<style>`; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehler nach
-der Hydration.
+**Abnahme:** Fragmente ohne `<style>` und Shadow Root; zwei Fragmente mit gleichen Komponenten auf einer Seite
+hydrieren fehlerfrei; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehler nach der Hydration.
 
 ### B5 · Benannte Slots im Light-DOM-SSR
 
@@ -332,4 +341,5 @@ Hosts (Achtung: Stencil setzt die Klasse `hydrated` schon im SSR-Markup, sie tau
 | CSS der App ohne Layer                             | schlägt vor der Hydration alle Komponenten-Layer      | in Kauf genommen (Entscheidung); im Projekt per Layer optimierbar        |
 | Prüfstand vergleicht per Index                     | falsche Abweichungen bei unterschiedlicher Knotenzahl | B6: je Komponente und mit stabiler Zuordnung                             |
 | KoliBri-Änderungen nur über Fremd-Repository       | A4, B4, B5 verzögern sich                             | früh Issue/PR beim KoliBri-Team, Fink-Teil vorbereiten                   |
+| Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: prüfen, sonst ID-Präfix je Fragment                        |
 | Basis-CSS-Extraktion aus dem ESM-Build             | bricht bei Stencil-Änderungen                         | B3 Schritt 1: aus Quellen/`dist/collection` lesen                        |
