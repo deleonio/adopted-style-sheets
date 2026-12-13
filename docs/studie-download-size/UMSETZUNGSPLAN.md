@@ -235,8 +235,13 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
 - `createTheme` wird aus dem Paket exportiert (README zeigte den Import schon); README-Abschnitt „Fragment lists and
   lazy styles“.
 - Kosten gemessen: `dist/index.mjs` 10.822 → 12.153 B roh (+1.331), 4.321 → 4.775 B gzip (+454).
-- Offen: Schritt 2 (Sichtbarkeit nach fehlgeschlagenem Loader im Browser), Version und Release. Die Version auf
-  `develop` ist `1.2.0-rc.3`; ob die Erweiterung als 1.2.0 oder 1.3.0 erscheint, entscheidet der Maintainer.
+- Schritt 2 im Browser geprüft (Chromium, gebautes `dist/index.mjs`, 13.12.2026): Nach fehlgeschlagenem Loader ist die
+  Komponente sichtbar (`visibility: visible`, `data-themed` gesetzt, nur PROPERTIES/GLOBAL adoptiert), der Fehler steht
+  als `log.error` in der Konsole.
+- Version: Der Auftraggeber entschied am 13.12.2026, weitere Release-Kandidaten statt 1.2.0/1.3.0 herauszugeben.
+  Mit PR #29 (1.2.0-rc.4) zusätzlich: ein Speicher für alle Kopien der Bibliothek auf `globalThis.A11yUi`
+  (`adoptStore`) und eine Warnung je nicht registriertem Theme. Wirksam für KoliBri erst, wenn KoliBri rc.4 bündelt
+  (A4, public-ui).
 
 ### A4 · KoliBri mit adopted-style-sheets 1.3, Fink-Theme als Fragment-Listen
 
