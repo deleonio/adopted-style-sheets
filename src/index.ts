@@ -52,10 +52,12 @@ export {
 	mergeFeatureFlags,
 	patchTheme,
 	patchThemeTag,
+	preloadThemeStyles,
 	register,
 	setTheme,
 	setThemeStyle,
 	setThemeTag,
 } from './lib';
 export { STORE } from './lib/window';
+export { createTheme } from './theming';
 export type { FeatureFlagRegistry, FeatureFlags, LoaderCallback, RegisterOptions, ThemeDetails } from './theme';

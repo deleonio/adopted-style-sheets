@@ -70,6 +70,7 @@ The library exports the following functions:
 
 | Function                                         | Description                                         |
 | ------------------------------------------------ | --------------------------------------------------- |
+| `createTheme`                                    | Creates a theme from a CSS map per component tag    |
 | `register`                                       | Registers themes, translations, loaders and options |
 | `setTheme` / `patchTheme`                        | Sets or patches theme styles                        |
 | `setThemeStyle`                                  | Sets a style for a specific theme                   |
@@ -83,6 +84,36 @@ The library exports the following functions:
 | `getFeatureFlag`                                 | Resolves a feature flag for the active theme        |
 | `getThemeFeatures`                               | Returns the feature flags pinned to a theme         |
 | `mergeFeatureFlags`                              | Combines multiple feature flag objects              |
+| `preloadThemeStyles`                             | Loads lazy theme styles before components need them |
+
+### Fragment lists and lazy styles
+
+A key of the theme map accepts a string (one stylesheet), a list of strings (fragments) or a function (lazy loader).
+Both forms are optional and backward compatible: the store keeps the joined CSS of every key as a string, so older
+copies of this library that share the store (e.g. bundled in a component library) read it unchanged.
+
+```ts
+import { createTheme, preloadThemeStyles, register } from 'adopted-style-sheets';
+
+const SHARED = '.input { border: 1px solid; }';
+
+const THEME = createTheme('my-theme', {
+	GLOBAL: ':host { font-family: sans-serif; }',
+	// Fragments: identical fragments of different components are adopted as one shared CSSStyleSheet.
+	'MY-INPUT': [SHARED, '.own { color: red; }'],
+	'MY-SELECT': [SHARED, '.own { color: blue; }'],
+	// Lazy loader: called once, when the first component of this tag is styled (string, list or module default).
+	'MY-TABLE': () => import('./styles/my-table.css.js'),
+});
+
+await register(THEME, []);
+
+// Optional: load lazy styles ahead of time, e.g. before a route renders its components.
+await preloadThemeStyles('my-theme', ['my-table']);
+```
+
+A component with a pending lazy style stays hidden until the style has loaded. If the loader fails, the component is
+shown without its theme styles and the error is logged.
 
 ### Feature Flags
 
