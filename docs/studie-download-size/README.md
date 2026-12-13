@@ -43,8 +43,9 @@ Basis-CSS (KoliBri + Fink) und Theme, jede Komponente per `@scope` unter ihrem T
 wiegt mit Stufe-1-Theme 534 KB minifiziert / **42,9 KB gzip** und stellt die Testseiten ohne JS identisch zur
 hydrierten Seite dar: 10 KoliBri-Komponenten 0 von 97 Elementen abweichend; 18 Komponenten inklusive Fink-eigener
 211 Elemente, abweichend nur `kol-tabs`, weil Stencils Light-DOM-SSR benannte Slots nicht umhängt (Markup, nicht CSS).
-Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate` für HTML-Fragmente (E2), Fink-Komponenten
-in denselben Layern und im Fink-Theme wie KoliBri-Komponenten. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
+Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, ein eigenes Paket `@fink-ui/hydrate`, das HTML-Fragmente im Light DOM rendert (E2), Fink-Komponenten
+in denselben Layern und im Theme-Paket `@fink-ui/theme-default` wie KoliBri-Komponenten (E1, E3). KoliBri bekommt
+vorerst nur ein abwärtskompatibles Dependency-Update von adopted-style-sheets, keine Code- oder Feature-Änderung. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
 
 ## Ausgangslage
 
@@ -390,9 +391,10 @@ Card, Badge, Link, Akkordeon). Rohdaten: [`poc/data/ssr-bundle.md`](./poc/data/s
   Slot-Inhalte der App `s-sn`, aber **keine** Scope-Klasse.
 - Style-Tags schreibt Stencil im Modus `scoped` **einmal je Komponententyp**, mit Declarative Shadow DOM **einmal je
   Instanz** (Testdokument mit 2× `kol-button`, `kol-input-text`, `kol-card`: 3 Tags/63,3 KB gegen 4 Tags/46,7 KB).
-- Fink rendert heute mit `'declarative-shadow-dom'` (`dist/ssr/index.mjs`). Für das Zielbild braucht
-  `@public-ui/hydrate` eine eigene Option – Light DOM rendern, Stencils Style-Tags entfernen, Bundle verlinken – und
-  Fink dieselbe Option in seinem SSR-Wrapper.
+- Fink rendert heute mit `'declarative-shadow-dom'` (`dist/ssr/index.mjs`). Für das Zielbild reichen Optionen, die
+  `@public-ui/hydrate` schon hat: `fullDocument: false` und `serializeShadowRoot: 'scoped'` liefern ein Fragment ohne
+  `<style>` und ohne Shadow Root (gemessen an `kol-button`, `kol-badge`, `fink-button`, `fink-tabs`). Fink kapselt
+  das in einem eigenen Paket `@fink-ui/hydrate` (E2); nach KoliBri wandert die Option erst später.
 
 ### Warum BEM allein nicht kapselt
 
@@ -532,6 +534,8 @@ Browser-Zielen statt ohne Ziele.
 | CSS der App ohne Layer schlägt vor der Hydration alle `kol-*`-Layer                       | in Kauf nehmen; im Projekt optimierbar                                                                                 |
 | Host-Regeln des Bundles nach der Hydration gegen `:host` im Shadow Root                   | später prüfen                                                                                                          |
 | Layer-Reihenfolge als erstes CSS im Dokument                                              | umsetzen (gemessen nötig)                                                                                              |
+| Wo Bundle und Generator liegen                                                            | Generator in adopted-style-sheets, Bundle im Theme-Paket `@fink-ui/theme-default` → `@fink-ui/components` (E3)         |
+| SSR-Paket                                                                                 | eigenes `@fink-ui/hydrate` für alle 97 Komponenten; KoliBri ohne Code-Änderung (E2)                                    |
 
 ## Umsetzungsplan
 
@@ -570,17 +574,19 @@ Kurzfassung; der ausführbare Plan mit Sessions, Eingaben, Schritten, Abnahme un
 
 **Stufe 4 (nur bei Bedarf)** — Hybrid V8 mit Routen-Preload für große Fachverfahren.
 
-**SSR ohne Shadow DOM (unabhängig von Stufe 1–4, nach der Fink-SPA).** Repositories `public-ui/kolibri`
-(`@public-ui/hydrate`), Theme-Paket, `fink-design-system/component-library`.
+**SSR ohne Shadow DOM (unabhängig von Stufe 1–4, nach der Fink-SPA).** Repositories
+`fink-design-system/component-library` und `deleonio/adopted-style-sheets`; KoliBri ohne Code-Änderung.
 
-1. `@public-ui/hydrate`: Option für Light-DOM-SSR (intern `serializeShadowRoot: 'scoped'`), die Stencils
-   `<style sty-id>` entfernt, die Layer-Reihenfolge als erstes CSS in den `<head>` setzt und das Bundle verlinkt;
-   Fink-SSR-Wrapper mit derselben Option.
-2. Theme-Build: `theme-ssr.min.css` + Source-Map nach Variante TS (`poc/ssr-bundle-tag.mjs` als Grundlage), Tag-Präfix
-   als Parameter, Asset-URLs umschreiben, Layer-Reihenfolge nach dem Minifizieren voranstellen.
-3. Fink: eigenes Komponenten-CSS in Layer überführen.
-4. Abnahme: `poc/ssr-diff.mjs` über **alle** Komponenten (heute 10) mit 0 Abweichungen, Slot-Prüfung, Parse-Budget aus
+1. Paketschnitt: `@fink-ui/theme-default` hängt von `@fink-ui/components` ab, die App registriert das Theme (E3, E6).
+2. `@fink-ui/hydrate`: beide Durchläufe (Fink, dann `@public-ui/hydrate` mit `setTagTransformer`) je HTML-Fragment
+   mit `fullDocument: false` und `serializeShadowRoot: 'scoped'` (E2).
+3. Generator in adopted-style-sheets (additiv), aufgerufen im Build von `@fink-ui/theme-default`:
+   `theme-ssr.min.css` + Source-Map nach Variante TS, Tag-Präfix `fink`, Asset-URLs umschreiben, Layer-Reihenfolge
+   nach dem Minifizieren voranstellen.
+4. Fink: eigenes Komponenten-CSS in Layer überführen (E1).
+5. Abnahme: `poc/ssr-diff.mjs` über **alle** 97 Komponenten mit 0 Abweichungen, Slot-Prüfung, Parse-Budget aus
    `poc/ssr-perf.mjs`.
+6. Später (Phase K): Light-DOM-Option und Tabs-Fix nach KoliBri, SSR-Bundle für `@public-ui/theme-*`.
 
 ## Offene Punkte
 

@@ -7,31 +7,41 @@ genannten Branch.
 
 ## Überblick
 
-Zwei Spuren, unabhängig voneinander umsetzbar. Spur A senkt die Download-Größe der SPA (heute 51,5 KB gzip
+Zwei Spuren auf einer gemeinsamen Grundlage (P0). Spur A senkt die Download-Größe der SPA (heute 51,5 KB gzip
 Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (Variante TS, „Tag-Scope").
 
-| Session | Spur | Repository                                     | Ziel                                                            | hängt ab von | Messbares Ergebnis                                           |
-| ------- | ---- | ---------------------------------------------- | --------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
-| A1      | A    | `fink-design-system/component-library`         | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL)                 | –            | Theme-CSS ≤ 21 KB gzip (heute 51,5)                          |
-| A2      | A    | `fink-design-system/component-library`         | Fragment-Dedup im Theme-Build                                   | A1           | 17–18 KB gzip                                                |
-| A3      | A    | `deleonio/adopted-style-sheets`                | Release 1.3: Fragment-Listen, Lazy-Loader, `preloadThemeStyles` | –            | Release, Tests grün                                          |
-| A4      | A    | `public-ui/kolibri`¹, dann `component-library` | KoliBri mit adopted-style-sheets 1.3; Fink-Theme als Listen     | A2, A3       | geparstes CSS −54 … −74 %                                    |
-| A5      | A    | `fink-design-system/component-library`         | Build-Teilmenge als Opt-in mit Lazy-Fallback                    | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | A+B  | `fink-design-system/component-library`         | Fink-Komponenten an den Theme-Mechanismus anschließen (E1)      | –            | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
-| B2      | B    | `fink-design-system/component-library`         | Layer-Reihenfolge im Dokument absichern                         | –            | Reihenfolge im Browser korrekt                               |
-| B3      | B    | `fink-design-system/component-library`         | Generator `theme-ssr.min.css` (+ Map) im Build                  | B1, B2       | Bundle im Paket, 0 Abweichungen auf der Testseite            |
-| B4      | B    | `public-ui/kolibri`¹ + `component-library`     | Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR (E2)      | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
-| B5      | B    | `public-ui/kolibri`¹                           | Benannte Slots im Light-DOM-SSR (`kol-tabs`)                    | B4           | `kol-tabs` 0 Abweichungen                                    |
-| B6      | B    | `fink-design-system/component-library`         | Treue-Prüfstand für alle 97 Komponenten in der CI               | B3, B4       | CI-Test, 0 Abweichungen                                      |
-| B7      | B    | `fink-design-system/component-library`         | Bundle auf das Minimum optimieren                               | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
-| B8      | B    | offen                                          | Host-Regeln des Bundles nach der Hydration                      | B4           | später (Entscheidung Auftraggeber)                           |
+**Randbedingungen (Entscheidung Auftraggeber, 13.12.2026):**
 
-¹ `public-ui/kolibri` ist in der Studien-Session nicht freigegeben; für A4, B4 und B5 muss das Repository der
-Session hinzugefügt werden oder die Änderung geht als Issue/PR an das KoliBri-Team.
+- Alles wird im Monorepo `fink-design-system/component-library` umgesetzt.
+- `deleonio/adopted-style-sheets` ändert sich nur additiv, ohne Breaking Change. Insbesondere hält
+  `A11yUi.THEMES` weiter das verkettete CSS als String, weil KoliBri eine eigene Kopie der Bibliothek bündelt, die
+  `THEMES` und `CSS_STYLE_CACHE` auf `window` mitliest.
+- KoliBri (`@public-ui/*`) bekommt vorerst keine Feature- und keine Codeänderung. Erlaubt ist ein
+  Dependency-Update von adopted-style-sheets, solange es abwärtskompatibel ist. Fink nutzt sonst nur, was KoliBri
+  heute anbietet: `register`, `transformTagName`, `@public-ui/hydrate` mit `setTagTransformer`, `fullDocument`,
+  `serializeShadowRoot`.
+- Die Zwischenebene wandert später nach KoliBri (Phase K), wenn die Fink-Umsetzung sich bewährt hat.
 
-Reihenfolge-Empfehlung: **A1 → A2** (größter Effekt, kein Lib-Release), parallel **B1 → B2 → B3** (B1 betrifft
-auch die SPA und vor A2 die Theme-Größe), dann B6 als
-Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
+| Session | Spur | Repository                                      | Ziel                                                                        | hängt ab von | Messbares Ergebnis                                           |
+| ------- | ---- | ----------------------------------------------- | --------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
+| P0      | A+B  | `fink-design-system/component-library`          | Paketschnitt: `@fink-ui/theme-default` → `@fink-ui/components` (E3, E6)     | –            | kein Zyklus, App registriert das Theme, Snapshots gleich     |
+| A1      | A    | `fink-design-system/component-library`          | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL)                             | P0           | Theme-CSS ≤ 21 KB gzip (heute 51,5)                          |
+| A2      | A    | `fink-design-system/component-library`          | Fragment-Dedup im Theme-Build                                               | A1           | 17–18 KB gzip                                                |
+| A3      | A    | `deleonio/adopted-style-sheets`                 | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`   | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
+| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen    | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
+| A5      | A    | `fink-design-system/component-library`          | Build-Teilmenge als Opt-in mit Lazy-Fallback                                | A4           | 5,4–18,1 KB gzip je Szenario                                 |
+| B1      | A+B  | `fink-design-system/component-library`          | Fink-Komponenten an den Theme-Mechanismus anschließen (E1)                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
+| B2      | B    | `fink-design-system/component-library`          | Layer-Reihenfolge im Dokument absichern                                     | P0           | Reihenfolge im Browser korrekt                               |
+| B3      | B    | `adopted-style-sheets` + Monorepo               | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
+| B4      | B    | `fink-design-system/component-library`          | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
+| B5      | B    | `fink-design-system/component-library`          | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5)     | B4           | `fink-tabs` 0 Abweichungen                                   |
+| B6      | B    | `fink-design-system/component-library`          | Treue-Prüfstand für alle 97 Komponenten in der CI                           | B3, B4       | CI-Test, 0 Abweichungen                                      |
+| B7      | B    | `fink-design-system/component-library`          | Bundle auf das Minimum optimieren                                           | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
+| B8      | B    | offen                                           | Host-Regeln des Bundles nach der Hydration                                  | B4           | später (Entscheidung Auftraggeber)                           |
+| K1–K3   | –    | `public-ui/kolibri`                             | Zwischenebene nach KoliBri ziehen (Phase K, Features und Code)              | B3, B4, B5   | später, wenn die Fink-Umsetzung sich bewährt hat             |
+
+Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrichtung für alle weiteren Sessions), dann
+**A1 → A2** (größter Effekt) und parallel **B1 → B2 → B3 → B4**, A3 jederzeit; B6 als Prüfstein vor **B7**. A4 hängt am KoliBri-Release mit dem Dependency-Update.
 
 ## Regeln für alle Sessions
 
@@ -44,13 +54,48 @@ Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
 
 ## Entscheidungen vor Beginn
 
-| Nr. | Frage                                             | Empfehlung / Entscheidung                                                                                                                                                                                                                                                                                                                                         | betrifft       |
-| --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| E1  | Layer für das CSS der 47 Fink-eigenen Komponenten | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink)                                                                              | B1, B2, A1, A2 |
-| E2  | Light-DOM-Option in `@public-ui/hydrate`          | **entschieden:** ein Schalter `renderToString(fragment, { lightDom: true })` setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; SSR rendert nur HTML-Fragmente je Komponente und gibt nur den gerenderten Teil zurück; die Option fügt keinen `<link>` ein, die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein | B4             |
-| E3  | Wo der SSR-Bundle-Generator läuft                 | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor                                                                                                                                                                                                                            | B3             |
-| E4  | Wie die App Font Awesome anfordert                | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                                                                                                 | A1             |
-| E5  | Fix für benannte Slots                            | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5)                                                                                                                                                                                                                        | B5             |
+| Nr. | Frage                                              | Empfehlung / Entscheidung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | betrifft       |
+| --- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| E1  | Layer für das CSS der 47 Fink-eigenen Komponenten  | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink)                                                                                                                                                                                                                                                       | B1, B2, A1, A2 |
+| E2  | Light-DOM-Option für SSR                           | **entschieden:** `renderToString(fragment, { lightDom: true })` in `@fink-ui/hydrate` (B4) setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; SSR rendert nur HTML-Fragmente je Komponente; die Option fügt keinen `<link>` ein, die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein. Später nach `@public-ui/hydrate` (K1)                                                                                                                                                              | B4, K1         |
+| E3  | Wo der SSR-Bundle-Generator liegt und das Bundle   | **entschieden:** Generator allgemein in `adopted-style-sheets` (Theme-Map + Basis-CSS + Tag-Präfix → Bundle mit Source Map); jedes Theme-Paket ruft ihn im eigenen Build auf und liefert das Bundle aus. Fink: `@fink-ui/theme-default` (abgeleitet von `@public-ui/theme-default`, 97 `fink-*`-Schlüssel, keine `kol-*`-Tag-Namen, BEM-Klassen von `@public-ui`) hängt von `@fink-ui/components` ab; das private `@fink-ui/theme` entfällt. Weitere Themes nach demselben Muster, z. B. `@fink-ui/theme-kern` aus `@public-ui/theme-kern` | P0, B3         |
+| E4  | Wie die App Font Awesome anfordert                 | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                                                                                                                                                                                                                                                                          | A1             |
+| E5  | Fix für benannte Slots                             | offen, neu unter der Randbedingung „keine KoliBri-Änderung“: Lösung in `@fink-ui/hydrate` (B5); der Fix im KoliBri-Tabs-Template wandert nach K2                                                                                                                                                                                                                                                                                                                                                                                           | B5, K2         |
+| E6  | Theme-Aktivierung in der SPA nach dem Paketschnitt | **entschieden:** Grundmodell wie KoliBri, die App registriert das Theme: `import { FINK } from '@fink-ui/theme-default'; register(FINK, …)`; dazu ein Komfort-Einstieg `import '@fink-ui/theme-default/auto'`, der Komponenten und Theme registriert. Breaking Change für Fink 0.1.x in Kauf genommen                                                                                                                                                                                                                                      | P0             |
+
+---
+
+## Grundlage
+
+### P0 · Paketschnitt: Theme-Paket hängt von den Komponenten ab
+
+**Repository:** `fink-design-system/component-library`.
+
+**Ausgangslage (gelesen auf `develop`, 13.12.2026):** `packages/theme` heißt `@fink-ui/theme`, ist `"private": true`
+(Version 0.1.0) und hängt nur von `@public-ui/theme-default` ab. `@fink-ui/components` führt es als
+`devDependency` (`workspace:*`), importiert es in `src/global/script.ts` (`buildFinkTheme`, `FINK`,
+`FINK_THEME_NAME`, `injectTokens`, `setFinkThemeRegistrar`, …) und kopiert in `stencil.config.ts` daraus `assets`,
+`inject-assets.css` (als `fonts.css`) und `tokens.css`. Die Abhängigkeit zeigt also von den Komponenten zum Theme.
+
+**Befund KoliBri (gelesen in `@public-ui/hydrate` 5.0.0-beta.7):** Beim Stylen sucht KoliBri das Theme-CSS über
+`element.tagName` (also `FINK-BUTTON`); beim Registrieren wandelt es die Schlüssel mit `transformTagName` um, außer
+`GLOBAL` und `PROPERTIES`. Ein Theme mit nur `FINK-*`-Schlüsseln funktioniert damit ohne KoliBri-Änderung.
+
+**Schritte:**
+
+1. `packages/theme` → `packages/theme-default`, Paketname `@fink-ui/theme-default`, veröffentlicht (nicht mehr
+   `private`). Abhängigkeiten: `@fink-ui/components` (peer + dev, `workspace:*`), `@public-ui/theme-default`.
+2. Theme-Schlüssel im Quelltext als `FINK-*` statt `KOL-*` ausgeben (Ableitung aus `@public-ui/theme-default` beim
+   Build umbenennen); keine `kol-*`-Tag-Namen mehr im Theme.
+3. `@fink-ui/components`: Import von `@fink-ui/theme-default` aus `src/global/script.ts` und die Asset-Kopie aus
+   `stencil.config.ts` entfernen; Tokens, Schriften und Icon-Fonts liefert das Theme-Paket selbst aus.
+4. Registrierung nach E6: `register(FINK, …)` in der App; Einstieg `@fink-ui/theme-default/auto` für den Einzeiler.
+   Eigene Themes (`addFinkThemes`, `setFinkThemeRegistrar`) auf das neue Modell umstellen.
+5. Vorlagen in `packages/create-app`, Doku-Seite und READMEs anpassen; Migrationshinweis (Breaking Change 0.1.x →
+   0.2.0).
+
+**Abnahme:** `pnpm install` ohne Zyklus-Warnung; Theme-Snapshots und Komponenten-Tests unverändert; eine Vorlage aus
+`packages/create-app` startet mit `@fink-ui/theme-default/auto` gestylt.
 
 ---
 
@@ -58,18 +103,18 @@ Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
 
 ### A1 · Icon-Pack-Opt-in
 
-**Repository:** `fink-design-system/component-library`, Pakete `packages/theme` und `packages/components`.
+**Repository:** `fink-design-system/component-library`, Pakete `packages/theme-default` und `packages/components`.
 
 **Warum:** Font Awesome macht 18,8 KB gzip des GLOBAL-Sheets aus und wird von Fink nicht genutzt. Ohne Font Awesome,
 mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie, Stufe 1](./README.md#umsetzungsplan)).
 
 **Eingaben:** `poc/lib/css-rules.mjs` (`splitRules`, `joinRules`, `isIconRule`, `withIconSubset`),
-`poc/stufe1.mjs` (Form B, kompatibler Icon-Standard), `packages/theme/rollup.config.js`,
-`packages/theme/src/index.ts`, `packages/components/src/global/script.ts`.
+`poc/stufe1.mjs` (Form B, kompatibler Icon-Standard), `packages/theme-default/rollup.config.js`,
+`packages/theme-default/src/index.ts`, `packages/components/src/global/script.ts`.
 
 **Schritte:**
 
-1. Im Rollup-Build von `packages/theme` einen Schritt ergänzen, der aus dem GLOBAL-Sheet des Themes alle
+1. Im Rollup-Build von `packages/theme-default` einen Schritt ergänzen, der aus dem GLOBAL-Sheet des Themes alle
    Font-Awesome-Regeln (`isIconRule` und nicht `codicon`) entfernt und als eigenes Sheet `GLOBAL-FONTAWESOME`
    exportiert.
 2. Im Global Script (`packages/components/src/global/script.ts`) vor `register()` das Attribut aus E4 auswerten und
@@ -77,17 +122,17 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
    `CSS_STYLE_CACHE` von adopted-style-sheets das Ergebnis je Tag cacht.
 3. Font-Awesome-`@font-face` auf Dokumentebene (`assets/icon-fonts/icon-fonts.css`) ebenfalls nur bei Opt-in laden;
    heute importiert `fink.css` → `fonts.css` → `icon-fonts.css` alle drei Icon-Fonts.
-4. README von `packages/theme` und `packages/components`: Opt-in dokumentieren.
+4. README von `packages/theme-default` und `packages/components`: Opt-in dokumentieren.
 
 **Abnahme:**
 
-- `pnpm --filter @fink-ui/theme test` (visuelle Snapshots, Firefox) ohne neue Abweichung.
+- `pnpm --filter @fink-ui/theme-default test` (visuelle Snapshots, Firefox) ohne neue Abweichung.
 - Größe: `poc/measure.mjs` gegen das neue Theme, Ziel ≤ 21 KB gzip Theme-CSS (Studie: 20,9 KB).
 - Ein Test, der prüft: ohne Attribut kein `fa-`-Selektor im adoptierten CSS, mit Attribut vorhanden.
 
 ### A2 · Fragment-Dedup im Theme-Build
 
-**Repository:** `fink-design-system/component-library`, `packages/theme`.
+**Repository:** `fink-design-system/component-library`, `packages/theme-default`.
 
 **Warum:** Gleiche Regeln mehrerer Komponenten-Sheets stehen heute mehrfach im Chunk. Dedup + A1 = 17,1–18,1 KB gzip
 (−65 … −67 %), läuft mit adopted-style-sheets 1.2 unverändert.
@@ -112,6 +157,9 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
 
 **Schritte:**
 
+0. **Ohne Breaking Change:** `THEMES` hält weiter das verkettete CSS als String (der POC tut das bereits;
+   Fragmente in `THEME_SHEETS`, Loader in `THEME_LOADERS`). Ein Test prüft, dass ein mit 1.3 registriertes Theme
+   von einer 1.2-Kopie (wie in KoliBri gebündelt) unverändert gelesen wird.
 1. POC reviewen und härten: Typen `StyleValue`/`LazyStyle`/`Style`, `THEME_SHEETS`, `THEME_LOADERS`,
    `preloadThemeStyles`, Fehlerpfad (fehlschlagender Loader darf das Styling nicht blockieren).
 2. Fehlerpfad-Test um die Sichtbarkeit ergänzen (happy-dom setzt `visibility` per `setProperty(…, null)` nicht
@@ -120,15 +168,27 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
    `import { createTheme }`, `src/index.ts` exportiert es nicht – korrigieren.
 4. Kosten prüfen: +1.344 B roh / +435 B gzip im Lib-Bundle (Studie).
 
-**Abnahme:** `pnpm lint`, `pnpm test`, `pnpm build`, knip grün; Release 1.3.0.
+**Abnahme:** `pnpm lint`, `pnpm test`, `pnpm build`, knip grün; Kompatibilitätstest grün; Release 1.3.0 (Minor).
 
-### A4 · KoliBri mit adopted-style-sheets 1.3, Fink-Theme als Listen
+### A4 · KoliBri mit adopted-style-sheets 1.3, Fink-Theme als Fragment-Listen
 
-**Repositories:** `public-ui/kolibri`¹ (bündelt adopted-style-sheets, z. B. `dist/esm/index-*.js`), danach
-`component-library`.
+**Repositories:** `public-ui/kolibri` (nur Dependency-Update, keine Code- oder Feature-Änderung; Repository ist in der
+Studien-Session nicht freigegeben, ggf. als PR an das KoliBri-Team), danach `fink-design-system/component-library`.
 
-**Schritte:** KoliBri auf 1.3 heben und releasen. Im Fink-Theme Form A (Fragment-Listen statt Verkettung) erzeugen;
-gleiche Fragmente werden dann als ein gemeinsames `CSSStyleSheet` adoptiert.
+**Befund:** KoliBri bündelt adopted-style-sheets (`@public-ui/components` 5.0.0-beta.7, `dist/esm/index-*.js`) und
+stylt die 50 KoliBri-Komponenten (auch als `fink-*`) mit dieser Kopie. Die Adoptions-Logik für Fragment-Listen und
+Lazy-Loader liegt im POC vollständig in adopted-style-sheets (`src/lib/style-sheet.ts`, `src/lib/theme-store.ts`).
+Das Versions-Update reicht also, KoliBri-Code ändert sich nicht.
+
+**Schritte:**
+
+1. `public-ui/kolibri`: adopted-style-sheets auf 1.3 heben, Release.
+2. `@fink-ui/components` auf adopted-style-sheets 1.3 und die neue KoliBri-Version heben.
+3. Im Theme-Build Form A (Fragment-Listen statt Verkettung) für alle 97 `FINK-*`-Schlüssel erzeugen; gleiche
+   Fragmente werden als ein gemeinsames `CSSStyleSheet` adoptiert.
+
+**Bis zum KoliBri-Release:** Fragment-Listen nur für die 47 Fink-eigenen Komponenten (über Finks Kopie); Schlüssel der
+KoliBri-Komponenten bleiben Strings, weil KoliBris Kopie (1.2) nur `THEMES` liest.
 
 **Abnahme:** Browser-POC (`poc/browser`) gegen die neue Lib: geparstes CSS −54 … −74 % gegenüber heute; Snapshots
 unverändert.
@@ -143,7 +203,8 @@ unverändert.
    `KOL-INPUT-TEXT`; `fink-chip` rendert `fink-input-checkbox`, `fink-empty-state` rendert `fink-heading` und
    `fink-icon` – in der Studie beobachtet).
 2. API für die Komponentenliste (Loader-Option oder Bundler-Plugin, das `fink-*`/`Fink*`-Nutzung findet); alle
-   übrigen Schlüssel als Lazy-Loader registrieren, damit nichts ungestylt bleibt.
+   übrigen Schlüssel als Lazy-Loader registrieren, damit nichts ungestylt bleibt. Setzt A4 (KoliBri mit 1.3) voraus,
+   sonst kennt KoliBris Kopie keine Lazy-Loader.
 3. `packages/create-app`-Vorlagen mit vorbelegter Liste.
 
 **Abnahme:** E2E der Vorlagen ohne Konsolenfehler, Screenshot-Gleichheit, Größen je Szenario aus `poc/measure.mjs`.
@@ -170,7 +231,7 @@ Hosts (`[s-id] > *`), nicht der Host selbst (gemessen: `fink-empty-state` stylt 
 ### B1 · Fink-Komponenten an den Theme-Mechanismus anschließen (Spur A und B)
 
 **Repository:** `fink-design-system/component-library`: `packages/components/src/components/*/*.css` (47 Dateien),
-`packages/theme/src` (Theme-Schlüssel), `packages/components/src/global/script.ts` (Registrierung).
+`packages/theme-default/src` (Theme-Schlüssel), `packages/components/src/global/script.ts` (Registrierung).
 
 **Entscheidung E1:** Kein eigener Layer. Das Fink-Theme leitet `@public-ui/theme-default` ab, erweitert es und deckt
 alle 97 Tags ab: 50 KoliBri-Komponenten (1:1 nachgenutzt), gemischte Fink-Komponenten mit eingebetteten
@@ -187,7 +248,7 @@ Theming stecken ungetrennt in einer CSS-Datei je Komponente: 636 Regeln, davon 5
 1. Je Fink-Komponente das CSS aufteilen: Basis (Layout, Struktur, Zustände) in `@layer kol-component` (bzw.
    `kol-a11y`/`kol-global`, wo KoliBri dieselben Regeln dort führt) mit der Layer-Reihenfolge-Deklaration wie bei
    KoliBri vorneweg; Theme-Anteil (Farben, Typografie, Abstände aus `--fink-*`-Tokens) als Schlüssel `FINK-<NAME>` in
-   `packages/theme/src` in `@layer kol-theme-component`.
+   `packages/theme-default/src` in `@layer kol-theme-component`.
 2. Regeln, die eine **eingebettete** KoliBri-Komponente stylen (z. B. `fink-empty-state` → `.heading` auf
    `fink-heading`), gehören zum Theme-Anteil (`kol-theme-component`). Gemessen: in `kol-component` verliert die Regel
    im globalen Bundle gegen die Host-Regel aus `kol-theme-global` (16 statt 20 px), in `kol-theme-component` 0
@@ -196,21 +257,21 @@ Theming stecken ungetrennt in einer CSS-Datei je Komponente: 636 Regeln, davon 5
    Hydrieren, `transformTagName` beachten). Damit greift `GLOBAL` auch in ihren Shadow Roots (Fokus, Überschriften,
    Schriften) und das Verstecken bis zum Styling.
 4. Theme-Schlüssel für `kol-avatar`, `kol-icon`, `kol-image`, `kol-spin` prüfen (fehlen heute).
-5. Lint-Skript, das ungelayerte Regeln in Komponenten-CSS meldet (analog `packages/theme/scripts/lint-styles.mjs`).
+5. Lint-Skript, das ungelayerte Regeln in Komponenten-CSS meldet (analog `packages/theme-default/scripts/lint-styles.mjs`).
 6. Größe messen: Theme-Anteil der Fink-Komponenten zählt ab jetzt zur Theme-Größe aus Spur A (heute nicht gemessen,
    ergibt sich erst aus der Aufteilung); Budget aus A2 entsprechend anpassen.
 
 **Abnahme:**
 
 - Sichtbare Änderungen der SPA (durch `GLOBAL` in Fink-Shadow-Roots) über die Theme-Snapshots
-  (`pnpm --filter @fink-ui/theme test`) und die Komponenten-Tests (`pnpm --filter @fink-ui/components test`) bewusst
+  (`pnpm --filter @fink-ui/theme-default test`) und die Komponenten-Tests (`pnpm --filter @fink-ui/components test`) bewusst
   abnehmen.
 - Lint-Skript meldet 0 ungelayerte Regeln.
 - SSR-Prüfstand (`poc/ssr-bundle-tag.mjs` mit `FINK_LAYER`/aus den neuen Quellen): keine zusätzlichen Abweichungen.
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
-**Repository:** `fink-design-system/component-library` (`packages/theme/scripts/icon-fonts.mjs`,
+**Repository:** `fink-design-system/component-library` (`packages/theme-default/scripts/icon-fonts.mjs`,
 `sync-icon-fonts.mjs`, `packages/components/src/global/fink.css`).
 
 **Befund:** `fink.css` → `fonts.css` → `icon-fonts.css` → `kolicons/style.css` deklariert `@layer kol-component` auf
@@ -228,33 +289,36 @@ ausdrücklich als erstes CSS; Check: Layer-Baum im Browser (`CSS.getLayersForNod
 
 ### B3 · Generator `theme-ssr.min.css`
 
-**Repository:** `fink-design-system/component-library`, neues Skript `packages/components/scripts/build-ssr-css.mjs`
-(Ort nach E3), aufgerufen im `build`-Skript nach `build-ssr.mjs`.
+**Repositories (E3):** Generator in `deleonio/adopted-style-sheets` als eigener Einstieg (z. B.
+`adopted-style-sheets/ssr-bundle`, Build-Abhängigkeiten wie postcss/lightningcss als optionale Peers, damit die
+Laufzeit-Bibliothek nicht wächst; additiv). Aufruf im Build von `@fink-ui/theme-default`; Ausgabe
+`dist/theme-ssr.min.css` + `.map` im Theme-Paket.
 
 **Eingaben:** `poc/ssr-extract-base.mjs` (Basis-CSS je Tag aus dem Stencil-ESM-Build, `const xxxCss = () => \`…\``),
 `poc/ssr-bundle-tag.mjs`(Generator TS),`poc/lib/css-rules.mjs` (Icon-Filter wie A1).
 
 **Schritte:**
 
-1. Basis-CSS direkt aus den Stencil-Quellen bzw. `dist/collection` lesen statt aus dem ESM-Build parsen.
+1. Basis-CSS aus `@fink-ui/components` (47 Fink-Komponenten) und `@public-ui/components` (50 KoliBri-Komponenten,
+   Tag-Präfix auf `fink` umgeschrieben) lesen, aus `dist/collection` bzw. Quellen statt aus dem ESM-Build parsen.
 2. Generator portieren: Blöcke je Layer gruppieren, identische Blöcke einmal mit `@scope (:is(…))`, Zyklen je Tag
    privat; `:host` → `:scope`, `:host(X)` → `:scope:is(X)`, `::slotted(X)` → `:is(X)[s-sn]` in eigenem `@scope`
    ohne `[s-sn]`-Grenze; `@font-face`/`@keyframes` nach oben.
 3. Parameter: Tag-Präfix (`kol`/`fink`), Theme-Variante (mit/ohne Font Awesome, passend zu A1).
 4. Asset-URLs umschreiben (Icon-Fonts relativ zum Bundle; im POC lieferte `kolicons` sonst 404).
 5. lightningcss mit Browser-Zielen (`targets` aus Browserslist) statt ohne Ziele; Source-Map ausgeben; Reihenfolge
-   voranstellen (B2); Ausgabe `dist/fink/theme-ssr.min.css` + `.map`, im `exports`-Feld freigeben.
+   voranstellen (B2); Ausgabe `dist/theme-ssr.min.css` + `.map` in `@fink-ui/theme-default`, im `exports`-Feld freigeben.
 
 **Abnahme:** Größe ≈ 534 KB min / 42,9 KB gzip (Stufe 1, Präfix `fink`); Prüfstand der Studie gegen das generierte
 Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs` (bis B5).
 
-### B4 · Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR
+### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
-**Repositories:** `public-ui/kolibri`¹ (`@public-ui/hydrate`), `component-library` (`packages/components/ssr/index.mjs`,
-`scripts/build-ssr.mjs`).
+**Repository:** `fink-design-system/component-library`, neues Paket `packages/hydrate` (`@fink-ui/hydrate`). Löst
+`packages/components/ssr/index.mjs` und `scripts/build-ssr.mjs` ab. Nutzt `@public-ui/hydrate` unverändert.
 
-**Befund:** Stencil kann es schon (`serializeShadowRoot: 'scoped'`); schreibt aber Style-Tags je Komponententyp. Fink
-rendert heute `'declarative-shadow-dom'` und KoliBri über `hydrate.setTagTransformer(transformTagName)` als `fink-*`.
+**Befund:** Fink rendert heute `'declarative-shadow-dom'` und KoliBri über `hydrate.setTagTransformer(transformTagName)`
+als `fink-*`. Alles, was die Light-DOM-Option braucht, bietet `@public-ui/hydrate` schon als Option an.
 
 **Messung (Stand der Studie, `@public-ui/hydrate` 5.0.0-beta.7, Stencil 4.45.6):** `renderToString` mit
 `fullDocument: false` und `serializeShadowRoot: 'scoped'` liefert für `<kol-button>`, `<kol-badge>`, `<kol-button>` und
@@ -266,7 +330,8 @@ Fragment-Modus nicht ausgibt. Entfernen der Style-Tags ist damit nur für ganze 
 
 1. Option `lightDom: true` (E2): setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; wird trotzdem ein
    ganzes Dokument gerendert, entfernt sie alle `<style sty-id>`.
-2. Fink-SSR-Wrapper: beide Durchläufe (Fink-Hydrate, dann KoliBri-Hydrate) je Fragment mit der Option;
+2. `@fink-ui/hydrate` kapselt beide Durchläufe (Fink-Hydrate aus `@fink-ui/components`, dann `@public-ui/hydrate`
+   mit `setTagTransformer`) je Fragment mit der Option;
    `data-theme-mode="ssr"` beibehalten, damit KoliBri vorgerenderte Komponenten nicht bis zum Theming versteckt.
 3. Doku: Die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein (Layer-Reihenfolge).
 4. Mehrere Fragmente auf einer Seite prüfen: Jeder `renderToString`-Aufruf zählt `s-id`/`c-id` ab 1. Prüfen, ob die
@@ -278,16 +343,16 @@ hydrieren fehlerfrei; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehle
 
 ### B5 · Benannte Slots im Light-DOM-SSR
 
-**Repository:** `public-ui/kolibri`¹ (Komponente Tabs) bzw. Stencil.
+**Repository:** `fink-design-system/component-library` (`@fink-ui/hydrate`); der Fix im KoliBri-Template folgt in K2.
 
 **Befund:** In `kol-tabs` bleiben `<p slot="tab-0">` im Light-DOM-SSR mit `hidden` am Host stehen statt ins Panel
 umgehängt zu werden; ohne JS ist der Tab-Inhalt unsichtbar (21 Abweichungen, davon 4 nach Ausblenden der Slot-Knoten:
 Höhen).
 
 **Schritte:** Ursache eingrenzen (bedingtes Rendern der `<slot name>` in Tabs oder Stencil-Relokation benannter
-Slots); Fix nach E5; danach alle Komponenten mit benannten Slots prüfen (B6 findet sie).
+Slots); Lösung in `@fink-ui/hydrate` nach E5, ohne KoliBri-Änderung; danach alle Komponenten mit benannten Slots prüfen (B6 findet sie).
 
-**Abnahme:** `kol-tabs` 0 Abweichungen im Prüfstand.
+**Abnahme:** `fink-tabs` 0 Abweichungen im Prüfstand.
 
 ### B6 · Treue-Prüfstand für alle 97 Komponenten
 
@@ -333,6 +398,21 @@ Hosts (Achtung: Stencil setzt die Klasse `hydrated` schon im SSR-Markup, sie tau
 
 ---
 
+## Phase K – Zwischenebene nach KoliBri ziehen (später)
+
+Feature- und Codeänderungen in KoliBri erst, wenn die Fink-Umsetzung sich bewährt hat (Entscheidung Auftraggeber).
+Repository `public-ui/kolibri`; in der Studien-Session nicht freigegeben.
+
+| Session | Ziel                                                                        | Vorlage in Fink         |
+| ------- | --------------------------------------------------------------------------- | ----------------------- |
+| K1      | Light-DOM-Option (E2) in `@public-ui/hydrate`                               | B4 (`@fink-ui/hydrate`) |
+| K2      | Benannte Slots im Tabs-Template (E5)                                        | B5                      |
+| K3      | SSR-Bundle für `@public-ui/theme-*` mit dem Generator aus B3 (Präfix `kol`) | B3                      |
+
+Das Dependency-Update von adopted-style-sheets in KoliBri gehört nicht hierher, sondern zu A4.
+
+---
+
 ## Risiken
 
 | Risiko                                             | Wirkung                                               | Gegenmaßnahme                                                            |
@@ -340,6 +420,7 @@ Hosts (Achtung: Stencil setzt die Klasse `hydrated` schon im SSR-Markup, sie tau
 | Browser ohne `@scope` (vor Firefox 146, Dez. 2025) | Komponenten bis zur Hydration ungestylt               | Variante SC (Stencil-Scope-Klassen) als Rückfall; Browser-Ziel festlegen |
 | CSS der App ohne Layer                             | schlägt vor der Hydration alle Komponenten-Layer      | in Kauf genommen (Entscheidung); im Projekt per Layer optimierbar        |
 | Prüfstand vergleicht per Index                     | falsche Abweichungen bei unterschiedlicher Knotenzahl | B6: je Komponente und mit stabiler Zuordnung                             |
-| KoliBri-Änderungen nur über Fremd-Repository       | A4, B4, B5 verzögern sich                             | früh Issue/PR beim KoliBri-Team, Fink-Teil vorbereiten                   |
+| Zwei Kopien von adopted-style-sheets auf `window`  | KoliBris Kopie liest Daten der Fink-Kopie falsch      | A3 Schritt 0: `THEMES` bleibt String, Kompatibilitätstest                |
+| Paketschnitt ist ein Breaking Change               | Apps auf Fink 0.1.x müssen das Theme registrieren     | P0: Einzeiler-Einstieg `/auto`, Migrationshinweis                        |
 | Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: prüfen, sonst ID-Präfix je Fragment                        |
 | Basis-CSS-Extraktion aus dem ESM-Build             | bricht bei Stencil-Änderungen                         | B3 Schritt 1: aus Quellen/`dist/collection` lesen                        |
