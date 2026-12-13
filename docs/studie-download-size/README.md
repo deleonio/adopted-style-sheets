@@ -40,9 +40,11 @@ V8 3,65, V3 3,60, Status quo 3,20; die Lazy-Varianten landen hinten (V7p 2,80, V
 
 **SSR ohne Shadow DOM** (Abschnitt [SSR](#ssr-ohne-shadow-dom-ein-globales-theme-bundle)): Ein globales Bundle aus
 Basis-CSS (KoliBri + Fink) und Theme, jede Komponente per `@scope` unter ihrem Tag-Namen gekapselt (Variante TS),
-wiegt mit Stufe-1-Theme 533 KB minifiziert / **42,9 KB gzip** und stellt die Testseite ohne JS identisch zur
-hydrierten Seite dar (0 von 97 Elementen abweichend). Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument,
-eine Light-DOM-Option in `@public-ui/hydrate`, Fink auf Layer.
+wiegt mit Stufe-1-Theme 534 KB minifiziert / **42,9 KB gzip** und stellt die Testseiten ohne JS identisch zur
+hydrierten Seite dar: 10 KoliBri-Komponenten 0 von 97 Elementen abweichend; 18 Komponenten inklusive Fink-eigener
+211 Elemente, abweichend nur `kol-tabs`, weil Stencils Light-DOM-SSR benannte Slots nicht umhängt (Markup, nicht CSS).
+Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate`, Fink auf
+Layer. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
 
 ## Ausgangslage
 
@@ -411,13 +413,13 @@ je Komponente.
 
 ### Zwei Kapselungsvarianten
 
-|                 | **SC – Stencil-Scope-Klassen**                                         | **TS – Tag-Scope (Vorschlag Auftraggeber)**                                                                            |
-| --------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Kapselung       | Stencils `scopeCss` hängt an jeden Selektorteil `.sc-<tag>-default`    | `@scope (<tag>) to ([s-id], [s-sn])`: unter dem Tag-Namen, Grenze an verschachtelten Hosts und Slot-Inhalten           |
-| `:host`         | `.sc-<tag>-default-h`                                                  | `:scope`                                                                                                               |
-| Spezifität      | +1 Klasse je Selektorteil (verschiebt Gewichte innerhalb eines Layers) | wie im Shadow Root (Selektoren ohne `:scope` bekommen keine Zusatz-Spezifität)                                         |
-| Geteilte Blöcke | einmal, Scope als `:is(.sc-a,.sc-b,…)` per CSS-Nesting                 | einmal, `@scope (:is(kol-a,kol-b,…))`                                                                                  |
-| Browser         | überall                                                                | `@scope` ist Baseline seit Firefox 146 (Dez. 2025); ältere Browser ignorieren die Regeln → bis zur Hydration ungestylt |
+|                 | **SC – Stencil-Scope-Klassen**                                         | **TS – Tag-Scope (Vorschlag Auftraggeber)**                                                                                |
+| --------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Kapselung       | Stencils `scopeCss` hängt an jeden Selektorteil `.sc-<tag>-default`    | `@scope (<tag>) to ([s-id] > *, [s-sn])`: unter dem Tag-Namen, Grenze am Inhalt verschachtelter Hosts und an Slot-Inhalten |
+| `:host`         | `.sc-<tag>-default-h`                                                  | `:scope`                                                                                                                   |
+| Spezifität      | +1 Klasse je Selektorteil (verschiebt Gewichte innerhalb eines Layers) | wie im Shadow Root (Selektoren ohne `:scope` bekommen keine Zusatz-Spezifität)                                             |
+| Geteilte Blöcke | einmal, Scope als `:is(.sc-a,.sc-b,…)` per CSS-Nesting                 | einmal, `@scope (:is(kol-a,kol-b,…))`                                                                                      |
+| Browser         | überall                                                                | `@scope` ist Baseline seit Firefox 146 (Dez. 2025); ältere Browser ignorieren die Regeln → bis zur Hydration ungestylt     |
 
 Bei SC ist Stencils `scopeCss` direkt genutzt (Abgleich mit der echten SSR-Ausgabe: 50/50 identisch). Beide Varianten
 setzen die Layer-Reihenfolge an den Anfang, fassen gleiche Layer-Blöcke zusammen und kopieren nur Blöcke mit
@@ -429,8 +431,8 @@ Reihenfolge-Konflikten je Komponente (Stufe 1: 147 Blöcke).
 | --------------------------------------------------------- | -----------: | ----------: | ----------: | ---------: |
 | SC, Theme Status quo                                      |   1.198,6 KB |    100,1 KB |     69,2 KB | 1.408,7 KB |
 | SC, Theme Stufe 1                                         |     707,3 KB |     61,3 KB |     43,9 KB |   846,1 KB |
-| **TS, Theme Status quo**                                  |     914,9 KB |     71,8 KB |     44,6 KB | 1.074,3 KB |
-| **TS, Theme Stufe 1**                                     | **533,2 KB** | **42,9 KB** | **28,8 KB** |   649,0 KB |
+| **TS, Theme Status quo**                                  |     915,6 KB |     71,8 KB |     44,6 KB | 1.074,3 KB |
+| **TS, Theme Stufe 1**                                     | **533,7 KB** | **42,9 KB** | **28,8 KB** |   649,0 KB |
 | zum Vergleich: nur Basis-CSS, Stencil-Ausgabe ohne Dedup  |     729,5 KB |     54,5 KB |     39,9 KB |          – |
 | TS Stufe 1 mit voller Tag-Liste als Grenze statt `[s-id]` |     884,3 KB |     49,9 KB |     29,9 KB |          – |
 
@@ -460,6 +462,34 @@ Zwei Ursachen, beide gefunden:
    bekommt `padding-right: 16px`. Bei TS gelten Regeln ohne `:scope` nur für Nachfahren, der Fehler tritt nicht auf.
 
 Slot-Inhalte der App (`<p>` in Card und Akkordeon) haben in A und B identische berechnete Styles.
+
+**Erweiterte Testseite (18 Komponenten, 211 Elemente, Präfix `fink` wie in Finks SSR).** Zusätzlich die Muster, die
+die ersten 10 Komponenten nicht abdecken: `@container` (`kol-tabs`, `fink-stat-card`), `:dir()` (`kol-combobox`),
+`@supports` (`kol-meter`), Dialog (`::backdrop` greift nur bei `showModal()`, also erst nach der Hydration) und vier
+Fink-Komponenten (`fink-stat-card`, `fink-chip`, `fink-stepper`, `fink-empty-state`, die intern `fink-heading`,
+`fink-icon` und `fink-input-checkbox` rendern). Gerendert in zwei Durchläufen wie Finks SSR-Wrapper (Fink-Hydrate,
+dann `@public-ui/hydrate` mit `setTagTransformer`), Bundle mit `PREFIX=fink` gebaut.
+
+| Fall (TS, Theme Stufe 1)                                                |                  abweichende Elemente |
+| ----------------------------------------------------------------------- | ------------------------------------: |
+| Grenze `[s-id]` (verschachtelter Host ausgeschlossen)                   |                            22 von 211 |
+| Grenze `[s-id] > *` (verschachtelter Host gehört zur Eltern-Komponente) |        21 von 211, alle in `kol-tabs` |
+| … ohne die nicht umgehängten Tab-Inhalte                                | 4 von 211, alle in `kol-tabs` (Höhen) |
+
+Zwei weitere Befunde:
+
+3. **Grenze am verschachtelten Host.** Im Shadow DOM stylt die Eltern-Komponente den Host einer verschachtelten
+   Komponente noch, denn er liegt in ihrem Shadow Tree; nur dessen Inneres nicht. `fink-empty-state` setzt so die
+   Schriftgröße seiner `fink-heading` (16 statt 20 px). Die Grenze ist deshalb `to ([s-id] > *, [s-sn])`, nicht
+   `to ([s-id], [s-sn])`.
+4. **Benannte Slots werden nicht umgehängt.** In `kol-tabs` bleiben die Inhalte `<p slot="tab-0">` im Light-DOM-SSR
+   mit `hidden` direkt am Host stehen, statt in das Tab-Panel umgehängt zu werden. Ohne JS ist der Tab-Inhalt
+   unsichtbar; die 4 verbleibenden Abweichungen sind die daraus folgenden Höhen. Das ist ein Markup-Thema des
+   Light-DOM-SSR (Stencil `scoped` bzw. KoliBri-Tabs), nicht des Bundles: Das CSS stimmt für alle übrigen Elemente.
+   Mit Declarative Shadow DOM verteilt der Browser benannte Slots selbst.
+
+Statisch über alle 97 Komponenten geprüft: 29 `@keyframes`, keine zwei mit gleichem Namen und anderem Inhalt; global
+überschreiben sich also keine Animationen.
 
 ### Kosten im Browser je Seitenaufruf
 
@@ -504,6 +534,9 @@ Browser-Zielen statt ohne Ziele.
 | Layer-Reihenfolge als erstes CSS im Dokument                                              | umsetzen (gemessen nötig)              |
 
 ## Umsetzungsplan
+
+Kurzfassung; der ausführbare Plan mit Sessions, Eingaben, Schritten, Abnahme und Entscheidungen steht in
+[UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
 
 **Stufe 1 — Theme-Build (kein Lib-Release nötig).** Repository `fink-design-system/component-library`, Paket
 `packages/theme`; optional zusätzlich upstream in `@public-ui/theme-default`, dann profitieren alle KoliBri-Themes.
@@ -555,7 +588,7 @@ Browser-Zielen statt ohne Ziele.
 - SSR-Beschriftung bei Fragment-Listen (Einwand 2.6) ist im POC nicht umgesetzt.
 - V1 und V9 sind nur in Bytes gemessen; der Browser-Prüfstand misst das Theming ohne KoliBri-Komponenten-Chunks.
 - Das KoliBri-Theme selbst (theme-default) könnte die Fragmente upstream erzeugen; nicht mit dem KoliBri-Team abgestimmt.
-- SSR ohne Shadow DOM: Treue nur für 10 der 97 Komponenten (50 KoliBri, 47 Fink) geprüft; Host-Regeln des Bundles nach der Hydration,
+- SSR ohne Shadow DOM: Treue für 18 der 97 Komponenten (50 KoliBri, 47 Fink) geprüft; benannte Slots (`kol-tabs`) im Light-DOM-SSR nicht umgehängt; Host-Regeln des Bundles nach der Hydration,
   Firefox/Safari und echte Geräte nicht gemessen.
 
 ## Reproduktion

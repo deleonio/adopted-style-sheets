@@ -57,6 +57,10 @@ async function snap(p) {
 	const page = await browser.newPage({ viewport: { width: 700, height: 900 } });
 	await page.goto(`http://localhost:${port}/${p}.html`, { waitUntil: 'networkidle' });
 	await page.waitForTimeout(p === 'b' ? 2500 : 300);
+	// SKIP_SLOT_ATTR=1: Elemente mit slot-Attribut (nicht umgehängte benannte Slots, siehe kol-tabs) nicht vergleichen
+	await page.evaluate((v) => {
+		globalThis.__SKIP_SLOT = v;
+	}, process.env.SKIP_SLOT_ATTR === '1');
 	const r = await page.evaluate((PROPS) => {
 		const out = [];
 		const walk = (el, pathStr, acc) => {
@@ -70,7 +74,9 @@ async function snap(p) {
 					.join('.'),
 				st: Object.fromEntries(PROPS.map((k) => [k, cs.getPropertyValue(k)])),
 			});
-			const kids = [...(el.shadowRoot ? el.shadowRoot.children : el.children)].filter((k) => !['STYLE', 'SLOT', 'TEMPLATE'].includes(k.tagName));
+			const kids = [...(el.shadowRoot ? el.shadowRoot.children : el.children)].filter(
+				(k) => !['STYLE', 'SLOT', 'TEMPLATE'].includes(k.tagName) && !k.hasAttribute('s-sn') && !(globalThis.__SKIP_SLOT && k.hasAttribute('slot')),
+			); // s-sn: Slot-Inhalt der App (in B nicht im Shadow Tree), separat geprüft (ssr-slot.mjs)
 			kids.forEach((k, i) => walk(k, pathStr + '/' + i, acc));
 		};
 		for (const host of document.querySelectorAll('main > *, main > div > *')) {
@@ -88,6 +94,7 @@ const A = await snap('a'),
 	B = await snap('b');
 await browser.close();
 srv.close();
+const perComp = {};
 let total = 0,
 	diffEls = 0;
 const report = [];
@@ -103,6 +110,7 @@ for (let c = 0; c < Math.min(A.length, B.length); c++) {
 		if (d.length) {
 			diffEls++;
 			compDiff++;
+			perComp[name] = compDiff;
 			if (compDiff <= 3)
 				report.push(
 					`${name} ${a[i].tag}.${a[i].cls} | ` +
@@ -115,4 +123,5 @@ for (let c = 0; c < Math.min(A.length, B.length); c++) {
 	}
 }
 console.log(`Elemente verglichen: ${total}, mit Abweichung: ${diffEls}`);
+if (diffEls) console.log('je Komponente:', JSON.stringify(perComp));
 report.forEach((x) => console.log(x));

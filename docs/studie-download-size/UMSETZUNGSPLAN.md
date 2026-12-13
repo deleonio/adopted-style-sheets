@@ -1,0 +1,308 @@
+# Umsetzungsplan: Theming-Download-Größe und SSR ohne Shadow DOM
+
+Stand 13.12.2026. Grundlage: [Studie](./README.md) mit Messwerten und POCs in [`poc/`](./poc). Dieser Plan ist so
+geschnitten, dass jede **Session** in einer eigenen Coding-Session umgesetzt werden kann: Jede nennt Repository,
+Eingaben, Schritte, Abnahme und offene Entscheidungen. Eine neue Session braucht nur diesen Plan, die Studie und den
+genannten Branch.
+
+## Überblick
+
+Zwei Spuren, unabhängig voneinander umsetzbar. Spur A senkt die Download-Größe der SPA (heute 51,5 KB gzip
+Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (Variante TS, „Tag-Scope").
+
+| Session | Spur | Repository                                     | Ziel                                                            | hängt ab von | Messbares Ergebnis                                           |
+| ------- | ---- | ---------------------------------------------- | --------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
+| A1      | A    | `fink-design-system/component-library`         | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL)                 | –            | Theme-CSS ≤ 21 KB gzip (heute 51,5)                          |
+| A2      | A    | `fink-design-system/component-library`         | Fragment-Dedup im Theme-Build                                   | A1           | 17–18 KB gzip                                                |
+| A3      | A    | `deleonio/adopted-style-sheets`                | Release 1.3: Fragment-Listen, Lazy-Loader, `preloadThemeStyles` | –            | Release, Tests grün                                          |
+| A4      | A    | `public-ui/kolibri`¹, dann `component-library` | KoliBri mit adopted-style-sheets 1.3; Fink-Theme als Listen     | A2, A3       | geparstes CSS −54 … −74 %                                    |
+| A5      | A    | `fink-design-system/component-library`         | Build-Teilmenge als Opt-in mit Lazy-Fallback                    | A4           | 5,4–18,1 KB gzip je Szenario                                 |
+| B1      | B    | `fink-design-system/component-library`         | Fink-Komponenten-CSS in Layer `fink-component`                  | –            | Snapshots unverändert                                        |
+| B2      | B    | `fink-design-system/component-library`         | Layer-Reihenfolge im Dokument absichern                         | –            | Reihenfolge im Browser korrekt                               |
+| B3      | B    | `fink-design-system/component-library`         | Generator `theme-ssr.min.css` (+ Map) im Build                  | B1, B2       | Bundle im Paket, 0 Abweichungen auf der Testseite            |
+| B4      | B    | `public-ui/kolibri`¹ + `component-library`     | Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR           | B3           | SSR-Seite ohne Komponenten-`<style>`                         |
+| B5      | B    | `public-ui/kolibri`¹                           | Benannte Slots im Light-DOM-SSR (`kol-tabs`)                    | B4           | `kol-tabs` 0 Abweichungen                                    |
+| B6      | B    | `fink-design-system/component-library`         | Treue-Prüfstand für alle 97 Komponenten in der CI               | B3, B4       | CI-Test, 0 Abweichungen                                      |
+| B7      | B    | `fink-design-system/component-library`         | Bundle auf das Minimum optimieren                               | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
+| B8      | B    | offen                                          | Host-Regeln des Bundles nach der Hydration                      | B4           | später (Entscheidung Auftraggeber)                           |
+
+¹ `public-ui/kolibri` ist in der Studien-Session nicht freigegeben; für A4, B4 und B5 muss das Repository der
+Session hinzugefügt werden oder die Änderung geht als Issue/PR an das KoliBri-Team.
+
+Reihenfolge-Empfehlung: **A1 → A2** (größter Effekt, kein Lib-Release), parallel **B1 → B2 → B3**, dann B6 als
+Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
+
+## Regeln für alle Sessions
+
+- Branch je Session vom Default-Branch des Repositorys (`develop` bei `component-library` und adopted-style-sheets).
+- Tests, Lint und Typechecks nur im betroffenen Paket. Je Fix genau einen Check ergänzen, der den Fall reproduziert.
+- Zahlen in der Abnahme kommen aus den Skripten, nicht aus Schätzungen. Größen: gzip Stufe 9, Brotli Qualität 11.
+- Abweichungen vom Plan, die die Realität erzwingt, im Plan nachtragen (Doku folgt der Realität).
+- Prüfstände der Studie liegen in `deleonio/adopted-style-sheets`, Branch `claude/determined-ride-7hddp7`,
+  Ordner `docs/studie-download-size/poc/` (Aufrufe im Abschnitt [Reproduktion](./README.md#reproduktion)).
+
+## Entscheidungen vor Beginn
+
+| Nr. | Frage                                                         | Empfehlung                                                                                                                                 | betrifft |
+| --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| E1  | Position des neuen Layers `fink-component` in der Reihenfolge | **ganz hinten** (nach `kol-theme-forced-colors`): kommt dem heutigen Verhalten „ohne Layer schlägt alle Layer" am nächsten                 | B1, B2   |
+| E2  | Name der Light-DOM-Option in `@public-ui/hydrate`             | z. B. `renderToString(html, { shadow: false, themeStylesheet: '/…/theme-ssr.min.css' })`                                                   | B4       |
+| E3  | Wo der SSR-Bundle-Generator läuft                             | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor     | B3       |
+| E4  | Wie die App Font Awesome anfordert                            | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                          | A1       |
+| E5  | Fix für benannte Slots                                        | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5) | B5       |
+
+---
+
+## Spur A – Download-Größe der SPA
+
+### A1 · Icon-Pack-Opt-in
+
+**Repository:** `fink-design-system/component-library`, Pakete `packages/theme` und `packages/components`.
+
+**Warum:** Font Awesome macht 18,8 KB gzip des GLOBAL-Sheets aus und wird von Fink nicht genutzt. Ohne Font Awesome,
+mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie, Stufe 1](./README.md#umsetzungsplan)).
+
+**Eingaben:** `poc/lib/css-rules.mjs` (`splitRules`, `joinRules`, `isIconRule`, `withIconSubset`),
+`poc/stufe1.mjs` (Form B, kompatibler Icon-Standard), `packages/theme/rollup.config.js`,
+`packages/theme/src/index.ts`, `packages/components/src/global/script.ts`.
+
+**Schritte:**
+
+1. Im Rollup-Build von `packages/theme` einen Schritt ergänzen, der aus dem GLOBAL-Sheet des Themes alle
+   Font-Awesome-Regeln (`isIconRule` und nicht `codicon`) entfernt und als eigenes Sheet `GLOBAL-FONTAWESOME`
+   exportiert.
+2. Im Global Script (`packages/components/src/global/script.ts`) vor `register()` das Attribut aus E4 auswerten und
+   das Font-Awesome-Sheet nur dann an GLOBAL anhängen. Muss **vor dem ersten Styling** feststehen, weil der
+   `CSS_STYLE_CACHE` von adopted-style-sheets das Ergebnis je Tag cacht.
+3. Font-Awesome-`@font-face` auf Dokumentebene (`assets/icon-fonts/icon-fonts.css`) ebenfalls nur bei Opt-in laden;
+   heute importiert `fink.css` → `fonts.css` → `icon-fonts.css` alle drei Icon-Fonts.
+4. README von `packages/theme` und `packages/components`: Opt-in dokumentieren.
+
+**Abnahme:**
+
+- `pnpm --filter @fink-ui/theme test` (visuelle Snapshots, Firefox) ohne neue Abweichung.
+- Größe: `poc/measure.mjs` gegen das neue Theme, Ziel ≤ 21 KB gzip Theme-CSS (Studie: 20,9 KB).
+- Ein Test, der prüft: ohne Attribut kein `fa-`-Selektor im adoptierten CSS, mit Attribut vorhanden.
+
+### A2 · Fragment-Dedup im Theme-Build
+
+**Repository:** `fink-design-system/component-library`, `packages/theme`.
+
+**Warum:** Gleiche Regeln mehrerer Komponenten-Sheets stehen heute mehrfach im Chunk. Dedup + A1 = 17,1–18,1 KB gzip
+(−65 … −67 %), läuft mit adopted-style-sheets 1.2 unverändert.
+
+**Eingaben:** `poc/lib/fragments.mjs` (`buildFragments` mit Zyklus-Privatisierung, `verify`), `poc/stufe1.mjs`
+(Form B: Fragmente zur Laufzeit verkettet).
+
+**Schritte:**
+
+1. `fragments.mjs` als Rollup-Plugin übernehmen: erzeugt das Theme-Modul mit Fragment-Konstanten und je Tag einen
+   verketteten String (Form B). Mindestgröße eines Fragments 1 KB.
+2. `verify()` als Build-Abbruch: je Tag muss die Verkettung regelgleich zum Original sein (Studie: 0 Abweichungen).
+3. Größenbudget in die CI: `poc/measure.mjs` (oder eine schlanke Kopie) gegen `dist`, Grenze 18,5 KB gzip.
+
+**Abnahme:** Snapshots unverändert; Budget grün; Build bricht bei `verify`-Abweichung ab (ein Test dafür).
+
+### A3 · adopted-style-sheets 1.3
+
+**Repository:** `deleonio/adopted-style-sheets`. POC liegt auf Branch `claude/determined-ride-7hddp7`
+(Commit `f53e0db`: `src/theming.ts`, `src/lib/theme-store.ts`, `src/lib/register.ts`, `src/lib/style-sheet.ts`,
+`src/lib/window.ts`, `tests/lazy-styles.test.ts`).
+
+**Schritte:**
+
+1. POC reviewen und härten: Typen `StyleValue`/`LazyStyle`/`Style`, `THEME_SHEETS`, `THEME_LOADERS`,
+   `preloadThemeStyles`, Fehlerpfad (fehlschlagender Loader darf das Styling nicht blockieren).
+2. Fehlerpfad-Test um die Sichtbarkeit ergänzen (happy-dom setzt `visibility` per `setProperty(…, null)` nicht
+   zurück; ggf. im Browser-POC prüfen).
+3. README: neue API, Beispiel Fragment-Liste und Lazy-Loader. Nebenbefund der Studie: README zeigt
+   `import { createTheme }`, `src/index.ts` exportiert es nicht – korrigieren.
+4. Kosten prüfen: +1.344 B roh / +435 B gzip im Lib-Bundle (Studie).
+
+**Abnahme:** `pnpm lint`, `pnpm test`, `pnpm build`, knip grün; Release 1.3.0.
+
+### A4 · KoliBri mit adopted-style-sheets 1.3, Fink-Theme als Listen
+
+**Repositories:** `public-ui/kolibri`¹ (bündelt adopted-style-sheets, z. B. `dist/esm/index-*.js`), danach
+`component-library`.
+
+**Schritte:** KoliBri auf 1.3 heben und releasen. Im Fink-Theme Form A (Fragment-Listen statt Verkettung) erzeugen;
+gleiche Fragmente werden dann als ein gemeinsames `CSSStyleSheet` adoptiert.
+
+**Abnahme:** Browser-POC (`poc/browser`) gegen die neue Lib: geparstes CSS −54 … −74 % gegenüber heute; Snapshots
+unverändert.
+
+### A5 · Build-Teilmenge als Opt-in
+
+**Repository:** `fink-design-system/component-library`.
+
+**Schritte:**
+
+1. Abhängigkeitsgraph Fink-Komponente → KoliBri-Theme-Schlüssel aus den Quellen generieren (z. B. `fink-tag-input` →
+   `KOL-INPUT-TEXT`; `fink-chip` rendert `fink-input-checkbox`, `fink-empty-state` rendert `fink-heading` und
+   `fink-icon` – in der Studie beobachtet).
+2. API für die Komponentenliste (Loader-Option oder Bundler-Plugin, das `fink-*`/`Fink*`-Nutzung findet); alle
+   übrigen Schlüssel als Lazy-Loader registrieren, damit nichts ungestylt bleibt.
+3. `packages/create-app`-Vorlagen mit vorbelegter Liste.
+
+**Abnahme:** E2E der Vorlagen ohne Konsolenfehler, Screenshot-Gleichheit, Größen je Szenario aus `poc/measure.mjs`.
+
+---
+
+## Spur B – SSR ohne Shadow DOM (Variante TS)
+
+Zielbild: Server rendert alle Komponenten ohne Shadow Root und ohne `<style>` je Komponente; ein globales, minifiziertes
+CSS mit Source-Map aus dem Paket stylt alle Instanzen; die Hydration hängt Shadow Roots an. Kapselung je Komponente:
+
+```css
+@layer kol-component {
+	@scope (fink-button) to ([s-id] > *, [s-sn]) {
+		:scope { … }        /* war :host */
+		.kol-button__text { … }
+	}
+}
+```
+
+`s-id` setzt Stencil-SSR an jeden Host, `s-sn` an umgehängte Slot-Inhalte. Grenze ist der **Inhalt** verschachtelter
+Hosts (`[s-id] > *`), nicht der Host selbst (gemessen: `fink-empty-state` stylt seine `fink-heading`).
+
+### B1 · Fink-Komponenten-CSS in Layer
+
+**Repository:** `fink-design-system/component-library`, `packages/components/src/components/*/*.css` (47 Dateien).
+
+**Warum:** 582 Regeln der Fink-Komponenten stehen ohne Layer. Im Shadow DOM unkritisch, im globalen Bundle schlagen
+sie jede `kol-*`-Schicht (Entscheidung Auftraggeber: Fink stellt auf Layer um wie KoliBri).
+
+**Schritte:**
+
+1. Je Datei den Inhalt in `@layer fink-component { … }` fassen; vorher die Reihenfolge-Deklaration wie bei KoliBri
+   voranstellen, mit `fink-component` an der Position aus E1.
+2. Lint-Regel/Skript, das ungelayerte Regeln in Komponenten-CSS meldet (analog `packages/theme/scripts/lint-styles.mjs`).
+
+**Abnahme:** `pnpm --filter @fink-ui/components test` grün; Theme-Snapshots unverändert; Lint-Skript meldet 0.
+
+### B2 · Layer-Reihenfolge im Dokument absichern
+
+**Repository:** `fink-design-system/component-library` (`packages/theme/scripts/icon-fonts.mjs`,
+`sync-icon-fonts.mjs`, `packages/components/src/global/fink.css`).
+
+**Befund:** `fink.css` → `fonts.css` → `icon-fonts.css` → `kolicons/style.css` deklariert `@layer kol-component` auf
+Dokumentebene. Lädt das vor dem Bundle, steht `kol-component` ganz unten (gemessen: 11 bzw. 4 Abweichungen).
+lightningcss entfernt außerdem die vorangestellte Reihenfolge beim Minifizieren.
+
+**Schritte:**
+
+1. `kolicons/style.css` beim Kopieren (`sync-icon-fonts.mjs`) ohne `@layer` ausliefern **oder** eine Datei
+   `layer-order.css` mit der vollständigen Reihenfolge erzeugen, die als **erstes** CSS eingebunden wird; README.
+2. Im Bundle-Generator (B3) die Reihenfolge nach dem Minifizieren wieder voranstellen (POC macht das).
+
+**Abnahme:** `ORDER_FIRST=0` im Prüfstand darf keinen Unterschied mehr machen, oder die Doku verlangt die Datei
+ausdrücklich als erstes CSS; Check: Layer-Baum im Browser (`CSS.getLayersForNode`) zeigt `kol-a11y` zuerst.
+
+### B3 · Generator `theme-ssr.min.css`
+
+**Repository:** `fink-design-system/component-library`, neues Skript `packages/components/scripts/build-ssr-css.mjs`
+(Ort nach E3), aufgerufen im `build`-Skript nach `build-ssr.mjs`.
+
+**Eingaben:** `poc/ssr-extract-base.mjs` (Basis-CSS je Tag aus dem Stencil-ESM-Build, `const xxxCss = () => \`…\``),
+`poc/ssr-bundle-tag.mjs`(Generator TS),`poc/lib/css-rules.mjs` (Icon-Filter wie A1).
+
+**Schritte:**
+
+1. Basis-CSS direkt aus den Stencil-Quellen bzw. `dist/collection` lesen statt aus dem ESM-Build parsen.
+2. Generator portieren: Blöcke je Layer gruppieren, identische Blöcke einmal mit `@scope (:is(…))`, Zyklen je Tag
+   privat; `:host` → `:scope`, `:host(X)` → `:scope:is(X)`, `::slotted(X)` → `:is(X)[s-sn]` in eigenem `@scope`
+   ohne `[s-sn]`-Grenze; `@font-face`/`@keyframes` nach oben.
+3. Parameter: Tag-Präfix (`kol`/`fink`), Theme-Variante (mit/ohne Font Awesome, passend zu A1).
+4. Asset-URLs umschreiben (Icon-Fonts relativ zum Bundle; im POC lieferte `kolicons` sonst 404).
+5. lightningcss mit Browser-Zielen (`targets` aus Browserslist) statt ohne Ziele; Source-Map ausgeben; Reihenfolge
+   voranstellen (B2); Ausgabe `dist/fink/theme-ssr.min.css` + `.map`, im `exports`-Feld freigeben.
+
+**Abnahme:** Größe ≈ 534 KB min / 42,9 KB gzip (Stufe 1, Präfix `fink`); Prüfstand der Studie gegen das generierte
+Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs` (bis B5).
+
+### B4 · Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR
+
+**Repositories:** `public-ui/kolibri`¹ (`@public-ui/hydrate`), `component-library` (`packages/components/ssr/index.mjs`,
+`scripts/build-ssr.mjs`).
+
+**Befund:** Stencil kann es schon (`serializeShadowRoot: 'scoped'`); schreibt aber Style-Tags je Komponententyp. Fink
+rendert heute `'declarative-shadow-dom'` und KoliBri über `hydrate.setTagTransformer(transformTagName)` als `fink-*`.
+
+**Schritte:**
+
+1. Option nach E2: `serializeShadowRoot: 'scoped'`, danach alle `<style sty-id>` entfernen, Layer-Reihenfolge als
+   erstes `<style>` im `<head>`, `<link rel="stylesheet">` auf das Bundle.
+2. Fink-SSR-Wrapper: beide Durchläufe (Fink-Hydrate, dann KoliBri-Hydrate) mit der Option; `data-theme-mode="ssr"`
+   beibehalten, damit KoliBri vorgerenderte Komponenten nicht bis zum Theming versteckt.
+3. Client: Hydration hängt Shadow Roots an und adoptiert das Theme wie heute.
+
+**Abnahme:** SSR-Ausgabe ohne Komponenten-`<style>`; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehler nach
+der Hydration.
+
+### B5 · Benannte Slots im Light-DOM-SSR
+
+**Repository:** `public-ui/kolibri`¹ (Komponente Tabs) bzw. Stencil.
+
+**Befund:** In `kol-tabs` bleiben `<p slot="tab-0">` im Light-DOM-SSR mit `hidden` am Host stehen statt ins Panel
+umgehängt zu werden; ohne JS ist der Tab-Inhalt unsichtbar (21 Abweichungen, davon 4 nach Ausblenden der Slot-Knoten:
+Höhen).
+
+**Schritte:** Ursache eingrenzen (bedingtes Rendern der `<slot name>` in Tabs oder Stencil-Relokation benannter
+Slots); Fix nach E5; danach alle Komponenten mit benannten Slots prüfen (B6 findet sie).
+
+**Abnahme:** `kol-tabs` 0 Abweichungen im Prüfstand.
+
+### B6 · Treue-Prüfstand für alle 97 Komponenten
+
+**Repository:** `fink-design-system/component-library`, Playwright-Test (z. B. `packages/components/tests/ssr-fidelity.spec.mjs`).
+
+**Eingaben:** `poc/ssr-compare.mjs` (Seiten A/B), `poc/ssr-diff.mjs` (21 berechnete Eigenschaften je Element,
+Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/docs.json` (Fink) und den KoliBri-Samples
+(KoliBri-MCP `sample/<komponente>/basic`).
+
+**Schritte:**
+
+1. Je Komponente ein Beispiel mit Pflicht-Props; Komponenten mit Zustand (Dialog offen, Tabs) mit dokumentierter
+   Einschränkung (`::backdrop` erst nach Hydration).
+2. Vergleich je Komponente statt über die ganze Seite (robuster als der Index-Abgleich im POC).
+3. In die CI (`.github/workflows/ci.yml`) mit Chromium; Firefox und Safari als zweiter Schritt.
+
+**Abnahme:** 0 Abweichungen oder je Ausnahme ein Eintrag mit Ursache; CI grün.
+
+### B7 · Bundle auf das Minimum optimieren
+
+**Repository:** wie B3. **Prüfstein:** B6 muss nach jedem Schritt 0 Abweichungen zeigen.
+
+**Hebel** (Studie, gemessen am POC):
+
+1. **147 privat kopierte Blöcke** (Reihenfolge-Zyklen) feiner zerlegen: Dedup auf Regelebene innerhalb der Layer,
+   wie `poc/lib/fragments.mjs` es für die SPA tut.
+2. **Wiederholtes Styling über Hosts ziehen:** gleiche Regel (gleiche Layer, gleicher Selektor, gleicher Inhalt) unter
+   mehreren Hosts als eine Regel mit `@scope (:is(host-a, host-b, …))` ausgeben – z. B. `.kol-button`-Teile, die in
+   4.269 Selektoren fremder Komponenten vorkommen. Reihenfolge-Abhängigkeiten wie unter 1 beachten.
+3. lightningcss mit Browser-Zielen (kann Syntax kürzen) und ohne unnötige Vendor-Präfixe.
+4. Optional: Teilmenge je Projekt (wie A5) auch für das SSR-Bundle.
+
+**Abnahme:** Größe (min, gzip, Brotli) und Browser-Kosten (`poc/ssr-perf.mjs`: Parse, Style-Recalc, erstes Bild)
+je Schritt protokolliert; heute Stufe 1: 534 KB min, 42,9 KB gzip, 28,8 KB Brotli, 37 ms Parse, 69 ms Recalc
+(CPU 4×).
+
+### B8 · Host-Regeln nach der Hydration (später)
+
+Nach der Hydration stehen die `:scope`-Regeln des Bundles im Dokument und gelten weiter für den Host; Regeln aus dem
+Dokument schlagen `:host` im Shadow Root. Bei gleichem Theme sind die Werte gleich, bei einem Theme-Wechsel zur Laufzeit
+nicht. Auf Wunsch des Auftraggebers zurückgestellt. Lösungsidee zum Prüfen: Scope-Wurzel nur für noch nicht hydrierte
+Hosts (Achtung: Stencil setzt die Klasse `hydrated` schon im SSR-Markup, sie taugt dafür nicht).
+
+---
+
+## Risiken
+
+| Risiko                                             | Wirkung                                               | Gegenmaßnahme                                                            |
+| -------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| Browser ohne `@scope` (vor Firefox 146, Dez. 2025) | Komponenten bis zur Hydration ungestylt               | Variante SC (Stencil-Scope-Klassen) als Rückfall; Browser-Ziel festlegen |
+| CSS der App ohne Layer                             | schlägt vor der Hydration alle Komponenten-Layer      | in Kauf genommen (Entscheidung); im Projekt per Layer optimierbar        |
+| Prüfstand vergleicht per Index                     | falsche Abweichungen bei unterschiedlicher Knotenzahl | B6: je Komponente und mit stabiler Zuordnung                             |
+| KoliBri-Änderungen nur über Fremd-Repository       | A4, B4, B5 verzögern sich                             | früh Issue/PR beim KoliBri-Team, Fink-Teil vorbereiten                   |
+| Basis-CSS-Extraktion aus dem ESM-Build             | bricht bei Stencil-Änderungen                         | B3 Schritt 1: aus Quellen/`dist/collection` lesen                        |

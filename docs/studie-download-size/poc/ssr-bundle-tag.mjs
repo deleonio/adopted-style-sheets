@@ -3,7 +3,8 @@
 // Komponenten noch in Slot-Inhalte der App (Stencil markiert relozierte Slot-Knoten mit s-sn). Ohne :scope bekommen
 // Selektoren keine Zusatz-Spezifität, :host → :scope behält (0,1,0): Spezifität wie im Shadow Root.
 // Identische Layer-Blöcke mehrerer Komponenten stehen einmal mit @scope (:is(Liste)).
-// Aufruf (in poc/): node ssr-bundle-tag.mjs <out-dir> data/ssr-base.json <statusquo|stufe1>
+// Aufruf (in poc/): [PREFIX=fink] node ssr-bundle-tag.mjs <out-dir> data/ssr-base.json <statusquo|stufe1>
+// PREFIX: Tag-Präfix, unter dem die KoliBri-Komponenten gerendert werden (Fink: transformTagName kol- → fink-).
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import postcss from 'postcss';
@@ -16,11 +17,15 @@ const base = JSON.parse(fs.readFileSync(BASE, 'utf8'));
 const allTags = Object.keys(base);
 const kolTags = allTags.filter((t) => t.startsWith('kol-'));
 const finkTags = allTags.filter((t) => t.startsWith('fink-'));
+const PREFIX = process.env.PREFIX ?? 'kol';
+const tagName = (t) => t.replace(/^kol-/, `${PREFIX}-`);
 const ORDER = '@layer kol-a11y, kol-global, kol-component, kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-colors;';
-// Grenze: verschachtelte Hosts (Stencil-SSR setzt s-id an jeden Host) und Slot-Inhalte (s-sn). Kurz und ohne Tag-Liste;
-// LIMIT=tags setzt stattdessen die volle Tag-Liste der Bibliothek (gemessen: deutlich größer).
-const LIMIT = process.env.LIMIT === 'tags' ? `:is(${allTags.join(',')},[s-sn])` : '[s-id],[s-sn]';
-const SLOT_LIMIT = process.env.LIMIT === 'tags' ? `:is(${allTags.join(',')})` : '[s-id]';
+// Stencil-SSR setzt s-id an jeden Host und s-sn an umgehängte Slot-Inhalte. LIMIT=tags nutzt statt s-id die volle
+// Tag-Liste der Bibliothek (gemessen: deutlich größer).
+// Grenze = Inhalt verschachtelter Hosts ([s-id] > *), nicht der Host selbst: Im Shadow DOM stylt die Elternkomponente
+// den verschachtelten Host noch (er liegt in ihrem Shadow Tree), nur dessen Inneres nicht (gemessen: fink-empty-state).
+const LIMIT = process.env.LIMIT === 'tags' ? `:is(${allTags.map(tagName).join(',')}) > *,[s-sn]` : '[s-id] > *,[s-sn]';
+const SLOT_LIMIT = process.env.LIMIT === 'tags' ? `:is(${allTags.map(tagName).join(',')}) > *` : '[s-id] > *';
 const kb = (n) => (n / 1024).toFixed(1);
 const gz = (b) => kb(zlib.gzipSync(b, { level: 9 }).length);
 const br = (b) => kb(zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } }).length);
@@ -98,7 +103,7 @@ function scoped(body, tags) {
 		if (c.walkRules) c.walkRules(fix);
 		(hasSlot ? slot : inner).append(c);
 	}
-	const root2 = tags.length === 1 ? tags[0] : `:is(${tags.join(',')})`;
+	const root2 = tags.length === 1 ? tagName(tags[0]) : `:is(${tags.map(tagName).join(',')})`;
 	let out = '';
 	if (inner.nodes.length) out += `@scope (${root2}) to (${LIMIT}){${inner.toString()}}`;
 	if (slot.nodes.length) out += `@scope (${root2}) to (${SLOT_LIMIT}){${slot.toString()}}`;
@@ -158,7 +163,7 @@ for (const x of code.matchAll(/@layer ([a-z0-9-]+)[{,;]/g)) if (!seen.includes(x
 console.log(
 	JSON.stringify(
 		{
-			variant: `tag-scope/${VARIANT}`,
+			variant: `tag-scope/${VARIANT}/${PREFIX}`,
 			blocks: blocks.size,
 			privatized,
 			orderStatementDroppedByMinifier: !orderKept,
