@@ -1,9 +1,12 @@
+import log from 'loglevel';
+
 import type { Generic, ThemeDetails } from '../';
 import type { ThemeEncroachCss } from '../theme';
 import { getThemeSheets, resolveThemeStyle } from './theme-store';
 import { STORE } from './window';
 
 const CSS_PROPERTIES_REGISTERED: Set<string> = new Set();
+const MISSING_THEMES: Set<string> = new Set();
 const CSS_SHEET_CACHE: Map<string, CSSStyleSheet> = new Map();
 const REGEX_CSS_PROPERTIES = /--[^;]+/g;
 const REGEX_SPLIT_CSS_PROPERTY = /:/;
@@ -177,6 +180,15 @@ const setThemeStyleAfterHydrated = (elm: HTMLElement, themeDetails: ThemeDetails
 		if (pending.length > 0) {
 			void Promise.all(pending).then(() => setThemeStyleAfterHydrated(elm, themeDetails, resetCss));
 			return;
+		}
+
+		// Ohne registriertes Theme bliebe die Komponente ohne Styles und ohne Hinweis (z. B. register aus einer anderen,
+		// nicht geteilten Kopie dieser Bibliothek). Einmal je Theme-Name warnen.
+		if (!STORE.A11yUi.THEMES.has(themeName) && !MISSING_THEMES.has(themeName)) {
+			MISSING_THEMES.add(themeName);
+			log.warn(
+				`[Theming] Theme "${themeName}" is not registered: <${elm.tagName.toLowerCase()}> is shown without theme styles. Register the theme before the components are defined, with a copy of adopted-style-sheets that shares globalThis.A11yUi.`,
+			);
 		}
 
 		const GLOBAL_STYLE = getCssStyle(themeName, 'GLOBAL');
