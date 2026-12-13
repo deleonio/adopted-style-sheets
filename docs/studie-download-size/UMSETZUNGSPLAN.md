@@ -60,7 +60,7 @@ Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrich
 | E2  | Light-DOM-Option für SSR                           | **entschieden:** `renderToString(fragment, { lightDom: true })` in `@fink-ui/hydrate` (B4) setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; SSR rendert nur HTML-Fragmente je Komponente; die Option fügt keinen `<link>` ein, die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein. Später nach `@public-ui/hydrate` (K1)                                                                                                                                                              | B4, K1         |
 | E3  | Wo der SSR-Bundle-Generator liegt und das Bundle   | **entschieden:** Generator allgemein in `adopted-style-sheets` (Theme-Map + Basis-CSS + Tag-Präfix → Bundle mit Source Map); jedes Theme-Paket ruft ihn im eigenen Build auf und liefert das Bundle aus. Fink: `@fink-ui/theme-default` (abgeleitet von `@public-ui/theme-default`, 97 `fink-*`-Schlüssel, keine `kol-*`-Tag-Namen, BEM-Klassen von `@public-ui`) hängt von `@fink-ui/components` ab; das private `@fink-ui/theme` entfällt. Weitere Themes nach demselben Muster, z. B. `@fink-ui/theme-kern` aus `@public-ui/theme-kern` | P0, B3         |
 | E4  | Wie die App Font Awesome anfordert                 | **entschieden:** Import-Opt-in. `FINK_FONTAWESOME` aus `@fink-ui/theme-default/icons/fontawesome` hängt sein CSS per `append` an `GLOBAL` des Themes `fink`: `register([FINK, FINK_FONTAWESOME], …)`. Ohne Import 0 Byte; `@fink-ui/theme-default/auto` bleibt ohne Font Awesome. SSR: `theme-ssr.min.css` ohne Font Awesome, Zusatzdatei `theme-ssr-fontawesome.min.css` nach dem Bundle                                                                                                                                                  | A1, B3         |
-| E5  | Fix für benannte Slots                             | offen, neu unter der Randbedingung „keine KoliBri-Änderung“: Lösung in `@fink-ui/hydrate` (B5); der Fix im KoliBri-Tabs-Template wandert nach K2                                                                                                                                                                                                                                                                                                                                                                                           | B5, K2         |
+| E5  | Fix für benannte Slots                             | **entschieden (Variante A, geprüft):** `@fink-ui/hydrate` hängt nach dem Rendern das i-te Kind von `fink-tabs` an die Stelle von `<slot name="tabpanel-slot-i">` im Panel i, entfernt `hidden` und setzt `slot="tabpanel-slot-i"`. Der Fix im KoliBri-Code folgt später (K2)                                                                                                                                                                                                                                                               | B5, K2         |
 | E6  | Theme-Aktivierung in der SPA nach dem Paketschnitt | **entschieden:** Grundmodell wie KoliBri, die App registriert das Theme: `import { FINK } from '@fink-ui/theme-default'; register(FINK, …)`; dazu ein Komfort-Einstieg `import '@fink-ui/theme-default/auto'`, der Komponenten und Theme registriert. Breaking Change für Fink 0.1.x in Kauf genommen                                                                                                                                                                                                                                      | P0             |
 
 ---
@@ -355,10 +355,25 @@ hydrieren fehlerfrei; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehle
 umgehängt zu werden; ohne JS ist der Tab-Inhalt unsichtbar (21 Abweichungen, davon 4 nach Ausblenden der Slot-Knoten:
 Höhen).
 
-**Schritte:** Ursache eingrenzen (bedingtes Rendern der `<slot name>` in Tabs oder Stencil-Relokation benannter
-Slots); Lösung in `@fink-ui/hydrate` nach E5, ohne KoliBri-Änderung; danach alle Komponenten mit benannten Slots prüfen (B6 findet sie).
+**Ursache (gelesen in `@public-ui/hydrate` 5.0.0-beta.7):** KoliBri baut die Panels per DOM-API
+(`refreshTabPanels`), jedes mit `<slot name="tabpanel-slot-i">`, und setzt `host.children[i].slot` nur, wenn
+`typeof HTMLCollection !== 'undefined'`. Stencils mock-doc kennt `HTMLCollection` nicht; deshalb bleibt
+`slot="tab-i"`, Stencil setzt `hidden`, und der `<slot>` im Light DOM zeigt nichts an.
 
-**Abnahme:** `fink-tabs` 0 Abweichungen im Prüfstand.
+**Prüfung (E5, `poc/ssr-tabs.mjs`, Chromium):** Mit der Nachbearbeitung ist vor der Hydration der Inhalt des aktiven
+Tabs sichtbar, der zweite verborgen (Panel `hidden`); Screenshot vor und nach der Hydration gleich. Nach der Hydration
+holt Stencil beide Inhalte an den Host zurück (`assignedSlot` = `tabpanel-slot-i`), der Tab-Wechsel funktioniert, 0
+Konsolenfehler, keine doppelten Knoten. Ohne Nachbearbeitung ist der Inhalt vor der Hydration unsichtbar.
+
+**Schritte:**
+
+1. Nachbearbeitung `relocateTabPanels` aus `poc/ssr-tabs.mjs` nach `@fink-ui/hydrate` übernehmen (läuft nach dem
+   KoliBri-Durchlauf auf dem Fragment).
+2. Zuordnung wie KoliBri über die Reihenfolge der Kinder; Fälle mit weniger Inhalten als Tabs abdecken.
+3. Alle Komponenten mit Panels per DOM-API oder benannten Slots prüfen (B6 findet sie), gleiches Muster anwenden.
+
+**Abnahme:** `fink-tabs` 0 Abweichungen im Prüfstand; Test wie `poc/ssr-tabs.mjs` (vorher sichtbar, nach Hydration
+Tab-Wechsel, 0 Konsolenfehler) in der CI.
 
 ### B6 · Treue-Prüfstand für alle 97 Komponenten
 

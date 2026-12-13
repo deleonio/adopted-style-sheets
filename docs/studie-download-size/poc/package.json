@@ -12,6 +12,7 @@
 		"ssr:base": "node ssr-extract-base.mjs .packages/fink-ui-components-0.1.16/package/dist/esm data/ssr-base.json",
 		"ssr:bundle": "node ssr-bundle.mjs ssr-out/statusquo data/ssr-base.json statusquo nest && node ssr-bundle.mjs ssr-out/stufe1 data/ssr-base.json stufe1 nest && node ssr-bundle-tag.mjs ssr-out/tag-statusquo data/ssr-base.json statusquo && node ssr-bundle-tag.mjs ssr-out/tag-stufe1 data/ssr-base.json stufe1 && PREFIX=fink node ssr-bundle-tag.mjs ssr-out/tag-stufe1-fink data/ssr-base.json stufe1",
 		"ssr:compare": "SMALL=1 node ssr-compare.mjs ssr-out ssr-out/tag-statusquo/theme-ssr.min.css && node ssr-diff.mjs ssr-out ssr-out/tag-statusquo/theme-ssr.min.css && node ssr-diff.mjs ssr-out ssr-out/statusquo/theme-ssr.min.css && PREFIX=fink node ssr-compare.mjs ssr-out ssr-out/tag-stufe1-fink/theme-ssr.min.css && node ssr-diff.mjs ssr-out ssr-out/tag-stufe1-fink/theme-ssr.min.css && SKIP_SLOT_ATTR=1 node ssr-diff.mjs ssr-out ssr-out/tag-stufe1-fink/theme-ssr.min.css && node ssr-slot.mjs ssr-out/tag-stufe1-fink/theme-ssr.min.css",
+		"ssr:tabs": "node ssr-tabs.mjs ssr-out ssr-out/tag-stufe1-fink/theme-ssr.min.css",
 		"ssr:perf": "node ssr-perf.mjs ssr-out ssr-out/statusquo ssr-out/stufe1 ssr-out/tag-statusquo ssr-out/tag-stufe1"
 	},
 	"dependencies": {

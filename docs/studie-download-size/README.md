@@ -488,7 +488,11 @@ Zwei weitere Befunde:
    mit `hidden` direkt am Host stehen, statt in das Tab-Panel umgehängt zu werden. Ohne JS ist der Tab-Inhalt
    unsichtbar; die 4 verbleibenden Abweichungen sind die daraus folgenden Höhen. Das ist ein Markup-Thema des
    Light-DOM-SSR (Stencil `scoped` bzw. KoliBri-Tabs), nicht des Bundles: Das CSS stimmt für alle übrigen Elemente.
-   Mit Declarative Shadow DOM verteilt der Browser benannte Slots selbst.
+   Mit Declarative Shadow DOM verteilt der Browser benannte Slots selbst. Ursache: KoliBri baut die Panels per DOM-API
+   und setzt das `slot`-Attribut nur, wenn `HTMLCollection` existiert; Stencils Server-DOM kennt es nicht. Eine
+   Nachbearbeitung des Fragments (Inhalt in das Panel hängen, `hidden` entfernen) macht den aktiven Tab ohne JS
+   sichtbar; nach der Hydration holt Stencil die Inhalte an den Host zurück, der Tab-Wechsel funktioniert, 0
+   Konsolenfehler (`poc/ssr-tabs.mjs`, Chromium; E5).
 
 Statisch über alle 97 Komponenten geprüft: 29 `@keyframes`, keine zwei mit gleichem Namen und anderem Inhalt; global
 überschreiben sich also keine Animationen.
@@ -594,7 +598,7 @@ Kurzfassung; der ausführbare Plan mit Sessions, Eingaben, Schritten, Abnahme un
 - SSR-Beschriftung bei Fragment-Listen (Einwand 2.6) ist im POC nicht umgesetzt.
 - V1 und V9 sind nur in Bytes gemessen; der Browser-Prüfstand misst das Theming ohne KoliBri-Komponenten-Chunks.
 - Das KoliBri-Theme selbst (theme-default) könnte die Fragmente upstream erzeugen; nicht mit dem KoliBri-Team abgestimmt.
-- SSR ohne Shadow DOM: Treue für 18 der 97 Komponenten (50 KoliBri, 47 Fink) geprüft; benannte Slots (`kol-tabs`) im Light-DOM-SSR nicht umgehängt; Host-Regeln des Bundles nach der Hydration,
+- SSR ohne Shadow DOM: Treue für 18 der 97 Komponenten (50 KoliBri, 47 Fink) geprüft; benannte Slots (`kol-tabs`) per Nachbearbeitung gelöst, nur in Chromium geprüft; Host-Regeln des Bundles nach der Hydration,
   Firefox/Safari und echte Geräte nicht gemessen.
 
 ## Reproduktion
@@ -621,4 +625,5 @@ npm run ssr:base       # Basis-CSS je Komponente aus dem Fink-Build
 npm run ssr:bundle     # Bundles SC und TS, je Status quo und Stufe 1
 npm run ssr:compare    # Screenshots, berechnete Styles A vs. B, Slot-Inhalte
 npm run ssr:perf       # Parse-Zeit und Style-Recalc
+npm run ssr:tabs       # benannte Slots in fink-tabs: vor/nach der Hydration (E5)
 ```
