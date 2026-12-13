@@ -59,7 +59,7 @@ Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrich
 | E1  | Layer für das CSS der 47 Fink-eigenen Komponenten  | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink)                                                                                                                                                                                                                                                       | B1, B2, A1, A2 |
 | E2  | Light-DOM-Option für SSR                           | **entschieden:** `renderToString(fragment, { lightDom: true })` in `@fink-ui/hydrate` (B4) setzt `fullDocument: false` und `serializeShadowRoot: 'scoped'`; SSR rendert nur HTML-Fragmente je Komponente; die Option fügt keinen `<link>` ein, die Seite bindet das Theme-Bundle einmal statisch als erstes Stylesheet im `<head>` ein. Später nach `@public-ui/hydrate` (K1)                                                                                                                                                              | B4, K1         |
 | E3  | Wo der SSR-Bundle-Generator liegt und das Bundle   | **entschieden:** Generator allgemein in `adopted-style-sheets` (Theme-Map + Basis-CSS + Tag-Präfix → Bundle mit Source Map); jedes Theme-Paket ruft ihn im eigenen Build auf und liefert das Bundle aus. Fink: `@fink-ui/theme-default` (abgeleitet von `@public-ui/theme-default`, 97 `fink-*`-Schlüssel, keine `kol-*`-Tag-Namen, BEM-Klassen von `@public-ui`) hängt von `@fink-ui/components` ab; das private `@fink-ui/theme` entfällt. Weitere Themes nach demselben Muster, z. B. `@fink-ui/theme-kern` aus `@public-ui/theme-kern` | P0, B3         |
-| E4  | Wie die App Font Awesome anfordert                 | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                                                                                                                                                                                                                                                                          | A1             |
+| E4  | Wie die App Font Awesome anfordert                 | **entschieden:** Import-Opt-in. `FINK_FONTAWESOME` aus `@fink-ui/theme-default/icons/fontawesome` hängt sein CSS per `append` an `GLOBAL` des Themes `fink`: `register([FINK, FINK_FONTAWESOME], …)`. Ohne Import 0 Byte; `@fink-ui/theme-default/auto` bleibt ohne Font Awesome. SSR: `theme-ssr.min.css` ohne Font Awesome, Zusatzdatei `theme-ssr-fontawesome.min.css` nach dem Bundle                                                                                                                                                  | A1, B3         |
 | E5  | Fix für benannte Slots                             | offen, neu unter der Randbedingung „keine KoliBri-Änderung“: Lösung in `@fink-ui/hydrate` (B5); der Fix im KoliBri-Tabs-Template wandert nach K2                                                                                                                                                                                                                                                                                                                                                                                           | B5, K2         |
 | E6  | Theme-Aktivierung in der SPA nach dem Paketschnitt | **entschieden:** Grundmodell wie KoliBri, die App registriert das Theme: `import { FINK } from '@fink-ui/theme-default'; register(FINK, …)`; dazu ein Komfort-Einstieg `import '@fink-ui/theme-default/auto'`, der Komponenten und Theme registriert. Breaking Change für Fink 0.1.x in Kauf genommen                                                                                                                                                                                                                                      | P0             |
 
@@ -110,25 +110,30 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
 
 **Eingaben:** `poc/lib/css-rules.mjs` (`splitRules`, `joinRules`, `isIconRule`, `withIconSubset`),
 `poc/stufe1.mjs` (Form B, kompatibler Icon-Standard), `packages/theme-default/rollup.config.js`,
-`packages/theme-default/src/index.ts`, `packages/components/src/global/script.ts`.
+`packages/theme-default/src/index.ts`.
 
 **Schritte:**
 
 1. Im Rollup-Build von `packages/theme-default` einen Schritt ergänzen, der aus dem GLOBAL-Sheet des Themes alle
-   Font-Awesome-Regeln (`isIconRule` und nicht `codicon`) entfernt und als eigenes Sheet `GLOBAL-FONTAWESOME`
-   exportiert.
-2. Im Global Script (`packages/components/src/global/script.ts`) vor `register()` das Attribut aus E4 auswerten und
-   das Font-Awesome-Sheet nur dann an GLOBAL anhängen. Muss **vor dem ersten Styling** feststehen, weil der
-   `CSS_STYLE_CACHE` von adopted-style-sheets das Ergebnis je Tag cacht.
-3. Font-Awesome-`@font-face` auf Dokumentebene (`assets/icon-fonts/icon-fonts.css`) ebenfalls nur bei Opt-in laden;
-   heute importiert `fink.css` → `fonts.css` → `icon-fonts.css` alle drei Icon-Fonts.
-4. README von `packages/theme-default` und `packages/components`: Opt-in dokumentieren.
+   Font-Awesome-Regeln (`isIconRule` und nicht `codicon`) entfernt.
+2. Diese Regeln als eigenes Theme-Modul ausliefern (E4): Einstieg `@fink-ui/theme-default/icons/fontawesome` mit
+   `FINK_FONTAWESOME`, einem Theme mit gleichem Namen (`fink`), nur `GLOBAL`, Option `append: true`. Die App
+   registriert es zusammen mit `FINK` in **einem** `register`-Aufruf, weil `CSS_STYLE_CACHE` das Ergebnis je Tag
+   beim ersten Styling cacht; ein späteres Anhängen wirkt nicht auf schon gestylte Komponenten (README).
+3. Font-Awesome-`@font-face` auf Dokumentebene ebenfalls nur bei Opt-in: eigene Datei
+   `@fink-ui/theme-default/icons/fontawesome.css`; das Standard-CSS des Theme-Pakets enthält nur Codicons und
+   KoliBri-Icons (heute importiert `fink.css` → `fonts.css` → `icon-fonts.css` alle drei Icon-Fonts).
+4. SSR (mit B3): `theme-ssr.min.css` ohne Font Awesome, Zusatzdatei `theme-ssr-fontawesome.min.css`, die die Seite
+   nach dem Bundle einbindet.
+5. README von `packages/theme-default`: Opt-in dokumentieren.
 
 **Abnahme:**
 
 - `pnpm --filter @fink-ui/theme-default test` (visuelle Snapshots, Firefox) ohne neue Abweichung.
 - Größe: `poc/measure.mjs` gegen das neue Theme, Ziel ≤ 21 KB gzip Theme-CSS (Studie: 20,9 KB).
-- Ein Test, der prüft: ohne Attribut kein `fa-`-Selektor im adoptierten CSS, mit Attribut vorhanden.
+- Ein Browser-Test mit der in KoliBri gebündelten Kopie von adopted-style-sheets: ohne `FINK_FONTAWESOME` kein
+  `fa-`-Selektor im adoptierten CSS einer `fink-*`-Komponente, mit `FINK_FONTAWESOME` vorhanden (`append` mit der
+  KoliBri-Kopie ist bisher nicht geprüft).
 
 ### A2 · Fragment-Dedup im Theme-Build
 
@@ -304,7 +309,8 @@ Laufzeit-Bibliothek nicht wächst; additiv). Aufruf im Build von `@fink-ui/theme
 2. Generator portieren: Blöcke je Layer gruppieren, identische Blöcke einmal mit `@scope (:is(…))`, Zyklen je Tag
    privat; `:host` → `:scope`, `:host(X)` → `:scope:is(X)`, `::slotted(X)` → `:is(X)[s-sn]` in eigenem `@scope`
    ohne `[s-sn]`-Grenze; `@font-face`/`@keyframes` nach oben.
-3. Parameter: Tag-Präfix (`kol`/`fink`), Theme-Variante (mit/ohne Font Awesome, passend zu A1).
+3. Parameter: Tag-Präfix (`kol`/`fink`); Font Awesome als eigene Zusatzdatei `theme-ssr-fontawesome.min.css`
+   (E4, passend zu A1).
 4. Asset-URLs umschreiben (Icon-Fonts relativ zum Bundle; im POC lieferte `kolicons` sonst 404).
 5. lightningcss mit Browser-Zielen (`targets` aus Browserslist) statt ohne Ziele; Source-Map ausgeben; Reihenfolge
    voranstellen (B2); Ausgabe `dist/theme-ssr.min.css` + `.map` in `@fink-ui/theme-default`, im `exports`-Feld freigeben.
