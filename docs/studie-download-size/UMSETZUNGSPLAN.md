@@ -85,6 +85,10 @@ Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrich
 - Folge: Dreht man nur die Abhängigkeit um, braucht `@fink-ui/components` das Theme weiter für SSR, Tests und
   Dev-Seite. Das wäre ein Zyklus im Workspace, und die Reihenfolge von `pnpm -r build` wäre nicht mehr eindeutig.
 
+**Stand 13.12.2026:** Schritt 1 begonnen: Umbenennung `packages/theme` → `packages/theme-default` /
+`@fink-ui/theme-default` ([component-library#38](https://github.com/fink-design-system/component-library/pull/38)); das
+Paket bleibt bis zu D1–D3 privat und gebündelt.
+
 **Offene Designpunkte vor P0 (Entscheidung Auftraggeber):**
 
 - **D1:** Wohin wandern Registry, `defineFinkTheme`/`addFinkThemes` und die KoliBri-Texte? Vorschlag: in
