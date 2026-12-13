@@ -1,0 +1,327 @@
+{
+	"protocol": "HTTP/2",
+	"network": {
+		"offline": false,
+		"latency": 150,
+		"downloadThroughput": 209715.2,
+		"uploadThroughput": 96000
+	},
+	"runs": 3,
+	"results": {
+		"V0/S1": {
+			"msToThemed": 657,
+			"bytes": 59997,
+			"requests": 3,
+			"recalcStyleMs": 3.3,
+			"elements": 20,
+			"adoptedSheetObjects": 11,
+			"adoptedSheetRefs": 40
+		},
+		"V4I/S1": {
+			"msToThemed": 476,
+			"bytes": 24772,
+			"requests": 3,
+			"recalcStyleMs": 2,
+			"elements": 20,
+			"adoptedSheetObjects": 17,
+			"adoptedSheetRefs": 54
+		},
+		"V2/S1": {
+			"msToThemed": 736,
+			"bytes": 41295,
+			"requests": 13,
+			"recalcStyleMs": 6,
+			"elements": 20,
+			"adoptedSheetObjects": 11,
+			"adoptedSheetRefs": 40
+		},
+		"V5/S1": {
+			"msToThemed": 413,
+			"bytes": 12837,
+			"requests": 3,
+			"recalcStyleMs": 2,
+			"elements": 20,
+			"adoptedSheetObjects": 17,
+			"adoptedSheetRefs": 54
+		},
+		"V7/S1": {
+			"msToThemed": 660,
+			"bytes": 18864,
+			"requests": 20,
+			"recalcStyleMs": 4.4,
+			"elements": 20,
+			"adoptedSheetObjects": 17,
+			"adoptedSheetRefs": 54
+		},
+		"V7p/S1": {
+			"msToThemed": 523,
+			"bytes": 19011,
+			"requests": 20,
+			"recalcStyleMs": 1.4,
+			"elements": 20,
+			"adoptedSheetObjects": 17,
+			"adoptedSheetRefs": 54
+		},
+		"V8/S1": {
+			"msToThemed": 420,
+			"bytes": 13475,
+			"requests": 3,
+			"recalcStyleMs": 2.1,
+			"elements": 20,
+			"adoptedSheetObjects": 17,
+			"adoptedSheetRefs": 54
+		},
+		"V0/S2": {
+			"msToThemed": 664,
+			"bytes": 60031,
+			"requests": 3,
+			"recalcStyleMs": 4.6,
+			"elements": 30,
+			"adoptedSheetObjects": 15,
+			"adoptedSheetRefs": 60
+		},
+		"V4I/S2": {
+			"msToThemed": 484,
+			"bytes": 24829,
+			"requests": 3,
+			"recalcStyleMs": 2.9,
+			"elements": 30,
+			"adoptedSheetObjects": 26,
+			"adoptedSheetRefs": 106
+		},
+		"V2/S2": {
+			"msToThemed": 855,
+			"bytes": 63223,
+			"requests": 18,
+			"recalcStyleMs": 10.7,
+			"elements": 30,
+			"adoptedSheetObjects": 15,
+			"adoptedSheetRefs": 60
+		},
+		"V5/S2": {
+			"msToThemed": 449,
+			"bytes": 18226,
+			"requests": 3,
+			"recalcStyleMs": 2.7,
+			"elements": 30,
+			"adoptedSheetObjects": 26,
+			"adoptedSheetRefs": 106
+		},
+		"V7/S2": {
+			"msToThemed": 799,
+			"bytes": 37880,
+			"requests": 31,
+			"recalcStyleMs": 11,
+			"elements": 30,
+			"adoptedSheetObjects": 26,
+			"adoptedSheetRefs": 106
+		},
+		"V7p/S2": {
+			"msToThemed": 649,
+			"bytes": 38092,
+			"requests": 31,
+			"recalcStyleMs": 2.1,
+			"elements": 30,
+			"adoptedSheetObjects": 26,
+			"adoptedSheetRefs": 106
+		},
+		"V8/S2": {
+			"msToThemed": 450,
+			"bytes": 18792,
+			"requests": 3,
+			"recalcStyleMs": 3.1,
+			"elements": 30,
+			"adoptedSheetObjects": 26,
+			"adoptedSheetRefs": 106
+		},
+		"V0/S3": {
+			"msToThemed": 657,
+			"bytes": 60002,
+			"requests": 3,
+			"recalcStyleMs": 3.2,
+			"elements": 18,
+			"adoptedSheetObjects": 10,
+			"adoptedSheetRefs": 36
+		},
+		"V4I/S3": {
+			"msToThemed": 473,
+			"bytes": 24777,
+			"requests": 3,
+			"recalcStyleMs": 1.8,
+			"elements": 18,
+			"adoptedSheetObjects": 18,
+			"adoptedSheetRefs": 58
+		},
+		"V2/S3": {
+			"msToThemed": 763,
+			"bytes": 45616,
+			"requests": 12,
+			"recalcStyleMs": 6.4,
+			"elements": 18,
+			"adoptedSheetObjects": 10,
+			"adoptedSheetRefs": 36
+		},
+		"V5/S3": {
+			"msToThemed": 469,
+			"bytes": 23160,
+			"requests": 3,
+			"recalcStyleMs": 2.1,
+			"elements": 18,
+			"adoptedSheetObjects": 18,
+			"adoptedSheetRefs": 58
+		},
+		"V7/S3": {
+			"msToThemed": 694,
+			"bytes": 23948,
+			"requests": 21,
+			"recalcStyleMs": 4.7,
+			"elements": 18,
+			"adoptedSheetObjects": 18,
+			"adoptedSheetRefs": 58
+		},
+		"V7p/S3": {
+			"msToThemed": 541,
+			"bytes": 24111,
+			"requests": 21,
+			"recalcStyleMs": 1.6,
+			"elements": 18,
+			"adoptedSheetObjects": 18,
+			"adoptedSheetRefs": 58
+		},
+		"V8/S3": {
+			"msToThemed": 438,
+			"bytes": 16560,
+			"requests": 3,
+			"recalcStyleMs": 2.1,
+			"elements": 18,
+			"adoptedSheetObjects": 18,
+			"adoptedSheetRefs": 58
+		},
+		"V0/S4": {
+			"msToThemed": 663,
+			"bytes": 60027,
+			"requests": 3,
+			"recalcStyleMs": 4.2,
+			"elements": 28,
+			"adoptedSheetObjects": 14,
+			"adoptedSheetRefs": 56
+		},
+		"V4I/S4": {
+			"msToThemed": 480,
+			"bytes": 24802,
+			"requests": 3,
+			"recalcStyleMs": 2.6,
+			"elements": 28,
+			"adoptedSheetObjects": 22,
+			"adoptedSheetRefs": 88
+		},
+		"V2/S4": {
+			"msToThemed": 822,
+			"bytes": 58477,
+			"requests": 17,
+			"recalcStyleMs": 8,
+			"elements": 28,
+			"adoptedSheetObjects": 14,
+			"adoptedSheetRefs": 56
+		},
+		"V5/S4": {
+			"msToThemed": 471,
+			"bytes": 23185,
+			"requests": 3,
+			"recalcStyleMs": 2.7,
+			"elements": 28,
+			"adoptedSheetObjects": 22,
+			"adoptedSheetRefs": 88
+		},
+		"V7/S4": {
+			"msToThemed": 749,
+			"bytes": 32297,
+			"requests": 25,
+			"recalcStyleMs": 8.4,
+			"elements": 28,
+			"adoptedSheetObjects": 22,
+			"adoptedSheetRefs": 88
+		},
+		"V7p/S4": {
+			"msToThemed": 611,
+			"bytes": 32475,
+			"requests": 25,
+			"recalcStyleMs": 2.3,
+			"elements": 28,
+			"adoptedSheetObjects": 22,
+			"adoptedSheetRefs": 88
+		},
+		"V8/S4": {
+			"msToThemed": 739,
+			"bytes": 35604,
+			"requests": 19,
+			"recalcStyleMs": 8.2,
+			"elements": 28,
+			"adoptedSheetObjects": 22,
+			"adoptedSheetRefs": 88
+		},
+		"V0/S5": {
+			"msToThemed": 675,
+			"bytes": 60189,
+			"requests": 3,
+			"recalcStyleMs": 7.5,
+			"elements": 92,
+			"adoptedSheetObjects": 44,
+			"adoptedSheetRefs": 184
+		},
+		"V4I/S5": {
+			"msToThemed": 499,
+			"bytes": 25966,
+			"requests": 3,
+			"recalcStyleMs": 6,
+			"elements": 92,
+			"adoptedSheetObjects": 60,
+			"adoptedSheetRefs": 298
+		},
+		"V2/S5": {
+			"msToThemed": 1152,
+			"bytes": 101569,
+			"requests": 49,
+			"recalcStyleMs": 33.9,
+			"elements": 92,
+			"adoptedSheetObjects": 44,
+			"adoptedSheetRefs": 184
+		},
+		"V5/S5": {
+			"msToThemed": 510,
+			"bytes": 25966,
+			"requests": 3,
+			"recalcStyleMs": 5.9,
+			"elements": 92,
+			"adoptedSheetObjects": 60,
+			"adoptedSheetRefs": 298
+		},
+		"V7/S5": {
+			"msToThemed": 1129,
+			"bytes": 66398,
+			"requests": 70,
+			"recalcStyleMs": 36.1,
+			"elements": 92,
+			"adoptedSheetObjects": 60,
+			"adoptedSheetRefs": 298
+		},
+		"V7p/S5": {
+			"msToThemed": 1007,
+			"bytes": 66879,
+			"requests": 70,
+			"recalcStyleMs": 4.4,
+			"elements": 92,
+			"adoptedSheetObjects": 60,
+			"adoptedSheetRefs": 298
+		},
+		"V8/S5": {
+			"msToThemed": 507,
+			"bytes": 25966,
+			"requests": 3,
+			"recalcStyleMs": 5.5,
+			"elements": 92,
+			"adoptedSheetObjects": 60,
+			"adoptedSheetRefs": 298
+		}
+	}
+}
