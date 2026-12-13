@@ -615,7 +615,8 @@ node browser/build.mjs && node browser/run.mjs && H2=1 node browser/run.mjs
 node tables.mjs                               # alle Tabellen dieses Reports aus den Rohdaten
 ```
 
-Der Browser-POC braucht Playwright mit Chromium und `openssl` (für HTTP/2).
+Der Browser-POC braucht Playwright mit Chromium und `openssl` (für HTTP/2). Einzelne Zahlen aus Ad-hoc-Messungen
+lassen sich mit den Skripten in [`poc/explore/`](./poc/explore/README.md) nachrechnen.
 
 SSR ohne Shadow DOM (zusätzlich `@public-ui/hydrate@5.0.0-beta.7` und `@stencil/core@4.45.6` per `npm pack` nach
 `.packages/` entpacken, siehe Kopf von `poc/ssr-extract-base.mjs`):
@@ -625,5 +626,6 @@ npm run ssr:base       # Basis-CSS je Komponente aus dem Fink-Build
 npm run ssr:bundle     # Bundles SC und TS, je Status quo und Stufe 1
 npm run ssr:compare    # Screenshots, berechnete Styles A vs. B, Slot-Inhalte
 npm run ssr:perf       # Parse-Zeit und Style-Recalc
+npm run ssr:fragment   # Fragment-Modus: 0 style-Tags, kein Shadow Root (E2)
 npm run ssr:tabs       # benannte Slots in fink-tabs: vor/nach der Hydration (E5)
 ```
