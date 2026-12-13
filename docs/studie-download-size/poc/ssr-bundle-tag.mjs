@@ -18,6 +18,8 @@ const allTags = Object.keys(base);
 const kolTags = allTags.filter((t) => t.startsWith('kol-'));
 const finkTags = allTags.filter((t) => t.startsWith('fink-'));
 const PREFIX = process.env.PREFIX ?? 'kol';
+// FINK_LAYER: Layer für das Fink-eigene Komponenten-CSS (heute ohne Layer = ''). Entscheidung E1: z. B. kol-component.
+const FINK_LAYER = process.env.FINK_LAYER ?? '';
 const tagName = (t) => t.replace(/^kol-/, `${PREFIX}-`);
 const ORDER = '@layer kol-a11y, kol-global, kol-component, kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-colors;';
 // Stencil-SSR setzt s-id an jeden Host und s-sn an umgehängte Slot-Inhalte. LIMIT=tags nutzt statt s-id die volle
@@ -67,8 +69,8 @@ function addSheet(tag, css) {
 	}
 	if (loose.length) {
 		const body = loose.join('');
-		const k = `|${body}`;
-		if (!blocks.has(k)) blocks.set(k, { layer: '', body, tags: [] });
+		const k = `${FINK_LAYER}|${body}`;
+		if (!blocks.has(k)) blocks.set(k, { layer: FINK_LAYER, body, tags: [] });
 		blocks.get(k).tags.push(tag);
 		(seq[tag] ??= []).push(k);
 	}
