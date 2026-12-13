@@ -449,6 +449,18 @@ Laufzeit-Bibliothek nicht wächst; additiv). Aufruf im Build von `@fink-ui/theme
 **Abnahme:** Größe ≈ 534 KB min / 42,9 KB gzip (Stufe 1, Präfix `fink`); Prüfstand der Studie gegen das generierte
 Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs` (bis B5).
 
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.5):** Generator umgesetzt (Schritt 2, Teile von 3 und 5); Aufruf im
+Theme-Build folgt.
+
+- Einstieg `adopted-style-sheets/ssr-bundle` (`src/ssr-bundle.ts`):
+  `createSsrBundle({ sheets, layerOrder, targets, rewriteUrl })` nimmt je Tag die Sheets in Adoptionsreihenfolge und
+  gibt CSS, Source Map und Kennzahlen zurück. Reine Funktion ohne Dateisystem; `postcss` und `lightningcss` sind
+  optionale Peers, die Laufzeit-Bibliothek wächst nicht (`dist/index.mjs` unverändert).
+- Parität: Mit den Eingaben der Studie (Stufe 1, Präfix `fink`) ist die Ausgabe byte-gleich zu `poc/ssr-bundle-tag.mjs`
+  (547.151 B = 534,3 KB min, 165 Blöcke, 147 privat, 272 `@scope`, 0 unübersetzte `:host`/`::slotted`).
+- Den Tag-Präfix legt der Aufrufer fest (Tag-Namen in `sheets`), ebenso die Asset-URLs (`rewriteUrl`) und die
+  Browser-Ziele (`targets`). Test: `tests/ssr-bundle.test.ts`.
+
 ### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
 **Repository:** `fink-design-system/component-library`, neues Paket `packages/hydrate` (`@fink-ui/hydrate`). Löst

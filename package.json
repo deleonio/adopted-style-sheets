@@ -52,8 +52,10 @@
 		"eslint": "10.14.0",
 		"husky": "9.1.7",
 		"knip": "6.45.1",
+		"lightningcss": "1.33.0",
 		"mocha": "12.0.3",
 		"npm-check-updates": "23.1.1",
+		"postcss": "8.5.35",
 		"prettier": "3.10.1",
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.72.2",
@@ -64,6 +66,11 @@
 			"import": "./dist/index.mjs",
 			"require": "./dist/index.cjs",
 			"types": "./dist/index.d.ts"
+		},
+		"./ssr-bundle": {
+			"import": "./dist/ssr-bundle.mjs",
+			"require": "./dist/ssr-bundle.cjs",
+			"types": "./dist/ssr-bundle.d.ts"
 		}
 	},
 	"files": [
@@ -87,6 +94,18 @@
 	"main": "./dist/index.cjs",
 	"module": "./dist/index.mjs",
 	"name": "adopted-style-sheets",
+	"peerDependencies": {
+		"lightningcss": ">=1.30.0",
+		"postcss": ">=8.4.0"
+	},
+	"peerDependenciesMeta": {
+		"lightningcss": {
+			"optional": true
+		},
+		"postcss": {
+			"optional": true
+		}
+	},
 	"pnpm": {
 		"overrides": {
 			"@commitlint/config-validator>ajv": "^8.18.0",
@@ -125,6 +144,6 @@
 	"sideEffects": false,
 	"type": "module",
 	"types": "./dist/index.d.ts",
-	"version": "1.2.0-rc.4",
+	"version": "1.2.0-rc.5",
 	"packageManager": "pnpm@10.34.5"
 }
