@@ -19,8 +19,14 @@ const BODY = `<main style="padding:16px;display:grid;gap:12px;max-width:640px">
 <kol-badge _label="Badge"></kol-badge> <kol-link _label="Ein Link" _href="#"></kol-link>
 <kol-accordion _label="Akkordeon"><p>Inhalt</p></kol-accordion>
 </main>`;
-const head = (extra) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="/fink/fink.css">${extra}</head><body>`;
-const ssr = await kolH.renderToString(head('') + BODY + '</body></html>', { serializeShadowRoot: 'scoped', fullDocument: true });
+// Layer-Reihenfolge als allererstes CSS im Dokument: fink.css importiert kolicons/style.css mit `@layer kol-component`
+// und würde sonst kol-component an die unterste Stelle setzen (gemessen, siehe Report).
+const ORDER_FIRST = process.env.ORDER_FIRST !== '0';
+const LAYER_ORDER =
+	'<style>@layer kol-a11y, kol-global, kol-component, kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-colors;</style>';
+const head = (extra, ssr = false) =>
+	`<!doctype html><html lang="de"><head><meta charset="utf-8">${ssr && ORDER_FIRST ? LAYER_ORDER : ''}<link rel="stylesheet" href="/fink/fink.css">${extra}</head><body>`;
+const ssr = await kolH.renderToString(head('', true) + BODY + '</body></html>', { serializeShadowRoot: 'scoped', fullDocument: true });
 const tokens = fs.readFileSync(path.join(FINK, 'tokens.css'), 'utf8');
 let a = ssr.html
 	.replace(/<style sty-id="[^"]*"[^>]*>[\s\S]*?<\/style>/g, '')

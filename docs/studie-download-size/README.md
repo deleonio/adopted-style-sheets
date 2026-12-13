@@ -38,6 +38,12 @@ Browser langsamer als das gebündelte V4I: Die reinen Lazy-Varianten V2, V7 und 
 Gewichtete Matrix (11 Kriterien, Abschnitt [Vergleichsmatrix](#gewichtete-vergleichsmatrix)): **V4I 4,05** vor V5 3,95,
 V8 3,65, V3 3,60, Status quo 3,20; die Lazy-Varianten landen hinten (V7p 2,80, V2 2,50).
 
+**SSR ohne Shadow DOM** (Abschnitt [SSR](#ssr-ohne-shadow-dom-ein-globales-theme-bundle)): Ein globales Bundle aus
+Basis-CSS (KoliBri + Fink) und Theme, jede Komponente per `@scope` unter ihrem Tag-Namen gekapselt (Variante TS),
+wiegt mit Stufe-1-Theme 533 KB minifiziert / **42,9 KB gzip** und stellt die Testseite ohne JS identisch zur
+hydrierten Seite dar (0 von 97 Elementen abweichend). Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument,
+eine Light-DOM-Option in `@public-ui/hydrate`, Fink auf Layer.
+
 ## Ausgangslage
 
 Gemessen am veröffentlichten Paket (`poc/extract-maps.mjs`):
@@ -360,6 +366,143 @@ Die Spannen laufen über die Szenarien S1–S5. Kleinere Hebel: Minifizierung �
 untersucht: die 15,5 KB gzip Nicht-CSS-Code im realen Fink-Theme-Chunk (Abschnitt Ausgangslage); ob dieser Code
 gebraucht wird, ist offen.
 
+## SSR ohne Shadow DOM: ein globales Theme-Bundle
+
+**Zielbild (Vorgabe Auftraggeber).** Der Server rendert alle `kol-*`- und `fink-*`-Komponenten **ohne Shadow Root und
+ohne `<style>` je Komponente**. Ein einziges globales CSS aus dem Theme-Paket – maximal minifiziert, mit Source-Map,
+einmal eingebunden und cachebar – stylt beliebig viele Instanzen. Erst die Hydration im Client hängt die Shadow Roots an;
+ab dann gilt das gekapselte Theme über adopted-style-sheets. Das Bundle ist bewusst nicht selektiv, aber gegen eine
+konkrete Bibliothek gebaut (`kol-*` oder `fink-*`). Es muss die Basis-Styles der Komponenten-Bibliothek und das ganze
+Layering enthalten. Für die erste Umsetzung mit Fink (SPA) ist das nicht nötig; für die Studie ist es zentral.
+
+**Messgegenstand.** Basis-CSS von 50 KoliBri- und 47 Fink-Komponenten (aus dem ESM-Build von `@fink-ui/components`
+0.1.16), das Fink-Theme (Status quo und Stufe 1 ohne Font Awesome), Markup aus `@public-ui/hydrate` 5.0.0-beta.7
+(Stencil 4.45.3). Testseite mit 10 Komponenten (97 Elemente: Heading, 3 Buttons, Input, Checkbox, Select, Alert,
+Card, Badge, Link, Akkordeon). Rohdaten: [`poc/data/ssr-bundle.md`](./poc/data/ssr-bundle.md),
+[`poc/data/ssr-perf.md`](./poc/data/ssr-perf.md).
+
+### Was Stencil heute liefert
+
+- Stencil hat den Modus `serializeShadowRoot: 'scoped'` bereits eingebaut: Light DOM, jedes interne Element trägt eine
+  Scope-Klasse (`sc-kol-button-default`), der Host `…-h`, Slot-Wrapper `…-s`. Hosts bekommen `s-id`, umgehängte
+  Slot-Inhalte der App `s-sn`, aber **keine** Scope-Klasse.
+- Style-Tags schreibt Stencil im Modus `scoped` **einmal je Komponententyp**, mit Declarative Shadow DOM **einmal je
+  Instanz** (Testdokument mit 2× `kol-button`, `kol-input-text`, `kol-card`: 3 Tags/63,3 KB gegen 4 Tags/46,7 KB).
+- Fink rendert heute mit `'declarative-shadow-dom'` (`dist/ssr/index.mjs`). Für das Zielbild braucht
+  `@public-ui/hydrate` eine eigene Option – Light DOM rendern, Stencils Style-Tags entfernen, Bundle verlinken – und
+  Fink dieselbe Option in seinem SSR-Wrapper.
+
+### Warum BEM allein nicht kapselt
+
+Jede KoliBri-Komponente hat eine BEM-Wurzelklasse, aber ihr CSS zielt nicht nur auf den eigenen Block. Gezählt über
+Basis- und Theme-CSS der 50 KoliBri-Komponenten (Näherung je Selektor):
+
+| Selektoren                     |    Anzahl |
+| ------------------------------ | --------: |
+| gesamt                         |    10.756 |
+| nur Klassen des eigenen Blocks | 959 (9 %) |
+| mit Klassen anderer Blöcke     |     8.726 |
+| mit Element- oder `*`-Selektor |     1.472 |
+
+Häufigste fremde Blöcke: `kol-button` 4.269×, `kol-form-field` 1.598×, `kol-alert` 1.544× – Komponenten rendern intern
+Teile anderer Blöcke. Ohne Shadow-Grenze träfen die Regeln eines Akkordeons auch einen darin verschachtelten echten
+`kol-button`, und Element-Regeln griffen in Slot-Inhalte der App. Ein globales Bundle braucht deshalb eine **Grenze**
+je Komponente.
+
+### Zwei Kapselungsvarianten
+
+|                 | **SC – Stencil-Scope-Klassen**                                         | **TS – Tag-Scope (Vorschlag Auftraggeber)**                                                                            |
+| --------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Kapselung       | Stencils `scopeCss` hängt an jeden Selektorteil `.sc-<tag>-default`    | `@scope (<tag>) to ([s-id], [s-sn])`: unter dem Tag-Namen, Grenze an verschachtelten Hosts und Slot-Inhalten           |
+| `:host`         | `.sc-<tag>-default-h`                                                  | `:scope`                                                                                                               |
+| Spezifität      | +1 Klasse je Selektorteil (verschiebt Gewichte innerhalb eines Layers) | wie im Shadow Root (Selektoren ohne `:scope` bekommen keine Zusatz-Spezifität)                                         |
+| Geteilte Blöcke | einmal, Scope als `:is(.sc-a,.sc-b,…)` per CSS-Nesting                 | einmal, `@scope (:is(kol-a,kol-b,…))`                                                                                  |
+| Browser         | überall                                                                | `@scope` ist Baseline seit Firefox 146 (Dez. 2025); ältere Browser ignorieren die Regeln → bis zur Hydration ungestylt |
+
+Bei SC ist Stencils `scopeCss` direkt genutzt (Abgleich mit der echten SSR-Ausgabe: 50/50 identisch). Beide Varianten
+setzen die Layer-Reihenfolge an den Anfang, fassen gleiche Layer-Blöcke zusammen und kopieren nur Blöcke mit
+Reihenfolge-Konflikten je Komponente (Stufe 1: 147 Blöcke).
+
+### Größe des Bundles (Basis KoliBri + Basis Fink + Theme, minifiziert mit lightningcss)
+
+| Bundle                                                    |  minifiziert |        gzip |      Brotli | Source-Map |
+| --------------------------------------------------------- | -----------: | ----------: | ----------: | ---------: |
+| SC, Theme Status quo                                      |   1.198,6 KB |    100,1 KB |     69,2 KB | 1.408,7 KB |
+| SC, Theme Stufe 1                                         |     707,3 KB |     61,3 KB |     43,9 KB |   846,1 KB |
+| **TS, Theme Status quo**                                  |     914,9 KB |     71,8 KB |     44,6 KB | 1.074,3 KB |
+| **TS, Theme Stufe 1**                                     | **533,2 KB** | **42,9 KB** | **28,8 KB** |   649,0 KB |
+| zum Vergleich: nur Basis-CSS, Stencil-Ausgabe ohne Dedup  |     729,5 KB |     54,5 KB |     39,9 KB |          – |
+| TS Stufe 1 mit voller Tag-Liste als Grenze statt `[s-id]` |     884,3 KB |     49,9 KB |     29,9 KB |          – |
+
+TS ist um ein Viertel bis ein Drittel kleiner als SC, weil die Scope-Information einmal je Block statt je Selektorteil
+steht. Das Bundle mit Basis **und** Theme ist kleiner als Stencils Basis-CSS allein ohne Dedup.
+
+### Treue im Browser (Chromium 158)
+
+Seite A: SSR-Markup + nur das Bundle, kein JS. Seite B: Fink im Client (Shadow DOM, adoptiertes Theme). Verglichen
+werden 21 berechnete Eigenschaften je Element.
+
+| Fall                                                                   |                   SC |           TS |
+| ---------------------------------------------------------------------- | -------------------: | -----------: |
+| Layer-Reihenfolge nur im Bundle                                        | 11 von 97 abweichend |     4 von 97 |
+| Layer-Reihenfolge als erstes CSS im Dokument                           |             7 von 97 | **0 von 97** |
+| … und ohne BEM-Klasse `kol-select` am Host (Markup von Hand angepasst) |             0 von 97 |     0 von 97 |
+
+Zwei Ursachen, beide gefunden:
+
+1. **Layer-Reihenfolge.** `fink.css` importiert über `fonts.css` → `icon-fonts.css` die Datei `kolicons/style.css`,
+   die `@layer kol-component` deklariert. Lädt sie vor dem Bundle, steht `kol-component` im Dokument an unterster Stelle.
+   Im Shadow DOM harmlos (eigener Baum), global kippt es die Reihenfolge. Zusätzlich entfernt lightningcss die
+   vorangestellte Reihenfolge beim Minifizieren, weil sie sich aus der Dateireihenfolge ergibt. Abhilfe: die Reihenfolge
+   als allererstes CSS im `<head>` und nach dem Minifizieren wieder voranstellen.
+2. **BEM-Klasse am Host.** KoliBri setzt am Host von `kol-select` die Klasse `kol-select` – dieselbe wie am inneren
+   `<select>`. Im Shadow DOM erreicht die Regel den Host nicht; mit SC schon (Host trägt auch die Scope-Klasse) und
+   bekommt `padding-right: 16px`. Bei TS gelten Regeln ohne `:scope` nur für Nachfahren, der Fehler tritt nicht auf.
+
+Slot-Inhalte der App (`<p>` in Card und Akkordeon) haben in A und B identische berechnete Styles.
+
+### Kosten im Browser je Seitenaufruf
+
+Parse-Zeit und Style-Berechnung fallen bei **jedem** Seitenaufruf an, auch aus dem Cache – unabhängig von der
+Build-Zeit. Chromium 158, CPU 4× gedrosselt, lokaler Server ohne Netz-Drosselung, Median aus 7 Läufen:
+
+| Seite                 | Bundle min | CSS parsen | Style-Recalc | erstes Bild | fertig gestylt |
+| --------------------- | ---------: | ---------: | -----------: | ----------: | -------------: |
+| A SSR + SC Status quo | 1.205,5 KB |    56,2 ms |     133,2 ms |      340 ms |         340 ms |
+| A SSR + SC Stufe 1    |   710,7 KB |    35,3 ms |      57,7 ms |      212 ms |         212 ms |
+| A SSR + TS Status quo |   921,8 KB |    52,1 ms |     146,3 ms |      324 ms |         324 ms |
+| A SSR + TS Stufe 1    |   536,6 KB |    36,6 ms |      68,5 ms |      228 ms |         228 ms |
+| B Client (Shadow DOM) |          – |    14,8 ms |      57,4 ms |      104 ms |         716 ms |
+
+Bei A ist das erste Bild schon vollständig gestylt; bei B zeigt das erste Bild die Seite ohne Komponenten, alle zwölf
+sind nach 716 ms sichtbar. Das Bundle kostet 35–56 ms Parse-Zeit; Font Awesome im Status quo verdoppelt den
+Style-Recalc. Stufe 1 (Icon-Pack-Opt-in) zahlt sich also auch für SSR aus. Nicht gemessen: echte Geräte, echtes Netz,
+Firefox und Safari.
+
+### Bewertung
+
+**TS ist die bessere Variante für das globale Bundle:** 30 % kleiner (42,9 statt 61,3 KB gzip in Stufe 1), Spezifität
+wie im Shadow Root, keine Abhängigkeit von Stencils Scope-Klassen und ohne den `kol-select`-Fehler gleich auf Anhieb
+treu. Preis: Abhängigkeit von `@scope` (Baseline seit Dezember 2025) und von Stencils SSR-Attributen `s-id`/`s-sn` als
+Grenze; ersetzt man `[s-id]` durch die volle Tag-Liste der Bibliothek, wächst das Bundle auf 884 KB minifiziert (49,9 KB
+gzip). SC bleibt als Rückfallebene für Browser ohne `@scope`.
+
+**Weiteres Potenzial bis zum Minimum** (Build-Zeit spielt keine Rolle): die 147 kopierten Blöcke durch feinere
+Zerlegung auflösen; wiederholtes `.kol-button`-Styling als einen Block über `@scope (:is(…))` ausgeben, wo es heute
+unter mehreren Hosts steht; die Teilmenge je Projekt (V5) auch für das SSR-Bundle anbieten; lightningcss mit
+Browser-Zielen statt ohne Ziele.
+
+### Anforderungen und Entscheidungen
+
+| Punkt                                                                                     | Entscheidung                           |
+| ----------------------------------------------------------------------------------------- | -------------------------------------- |
+| Asset-URLs (Icon-Fonts) im Bundle umschreiben – `kolicons` lieferte zunächst 404          | umsetzen                               |
+| Tag-Präfix (`kol`/`fink`) als Build-Parameter, Theme-Paket gegen eine konkrete Bibliothek | umsetzen (TS)                          |
+| Fink-eigenes CSS ohne Layer (582 Regeln)                                                  | Fink stellt auf Layer um wie KoliBri   |
+| CSS der App ohne Layer schlägt vor der Hydration alle `kol-*`-Layer                       | in Kauf nehmen; im Projekt optimierbar |
+| Host-Regeln des Bundles nach der Hydration gegen `:host` im Shadow Root                   | später prüfen                          |
+| Layer-Reihenfolge als erstes CSS im Dokument                                              | umsetzen (gemessen nötig)              |
+
 ## Umsetzungsplan
 
 **Stufe 1 — Theme-Build (kein Lib-Release nötig).** Repository `fink-design-system/component-library`, Paket
@@ -394,12 +537,26 @@ gebraucht wird, ist offen.
 
 **Stufe 4 (nur bei Bedarf)** — Hybrid V8 mit Routen-Preload für große Fachverfahren.
 
+**SSR ohne Shadow DOM (unabhängig von Stufe 1–4, nach der Fink-SPA).** Repositories `public-ui/kolibri`
+(`@public-ui/hydrate`), Theme-Paket, `fink-design-system/component-library`.
+
+1. `@public-ui/hydrate`: Option für Light-DOM-SSR (intern `serializeShadowRoot: 'scoped'`), die Stencils
+   `<style sty-id>` entfernt, die Layer-Reihenfolge als erstes CSS in den `<head>` setzt und das Bundle verlinkt;
+   Fink-SSR-Wrapper mit derselben Option.
+2. Theme-Build: `theme-ssr.min.css` + Source-Map nach Variante TS (`poc/ssr-bundle-tag.mjs` als Grundlage), Tag-Präfix
+   als Parameter, Asset-URLs umschreiben, Layer-Reihenfolge nach dem Minifizieren voranstellen.
+3. Fink: eigenes Komponenten-CSS in Layer überführen.
+4. Abnahme: `poc/ssr-diff.mjs` über **alle** Komponenten (heute 10) mit 0 Abweichungen, Slot-Prüfung, Parse-Budget aus
+   `poc/ssr-perf.mjs`.
+
 ## Offene Punkte
 
 - Nicht-CSS-Code im realen Theme-Chunk (15,5 KB gzip): Herkunft im Einzelnen und Notwendigkeit nicht untersucht.
 - SSR-Beschriftung bei Fragment-Listen (Einwand 2.6) ist im POC nicht umgesetzt.
 - V1 und V9 sind nur in Bytes gemessen; der Browser-Prüfstand misst das Theming ohne KoliBri-Komponenten-Chunks.
 - Das KoliBri-Theme selbst (theme-default) könnte die Fragmente upstream erzeugen; nicht mit dem KoliBri-Team abgestimmt.
+- SSR ohne Shadow DOM: Treue nur für 10 der 97 Komponenten (50 KoliBri, 47 Fink) geprüft; Host-Regeln des Bundles nach der Hydration,
+  Firefox/Safari und echte Geräte nicht gemessen.
 
 ## Reproduktion
 
@@ -416,3 +573,13 @@ node tables.mjs                               # alle Tabellen dieses Reports aus
 ```
 
 Der Browser-POC braucht Playwright mit Chromium und `openssl` (für HTTP/2).
+
+SSR ohne Shadow DOM (zusätzlich `@public-ui/hydrate@5.0.0-beta.7` und `@stencil/core@4.45.6` per `npm pack` nach
+`.packages/` entpacken, siehe Kopf von `poc/ssr-extract-base.mjs`):
+
+```bash
+npm run ssr:base       # Basis-CSS je Komponente aus dem Fink-Build
+npm run ssr:bundle     # Bundles SC und TS, je Status quo und Stufe 1
+npm run ssr:compare    # Screenshots, berechnete Styles A vs. B, Slot-Inhalte
+npm run ssr:perf       # Parse-Zeit und Style-Recalc
+```
