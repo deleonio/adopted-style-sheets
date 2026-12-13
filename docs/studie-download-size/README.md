@@ -43,8 +43,8 @@ Basis-CSS (KoliBri + Fink) und Theme, jede Komponente per `@scope` unter ihrem T
 wiegt mit Stufe-1-Theme 534 KB minifiziert / **42,9 KB gzip** und stellt die Testseiten ohne JS identisch zur
 hydrierten Seite dar: 10 KoliBri-Komponenten 0 von 97 Elementen abweichend; 18 Komponenten inklusive Fink-eigener
 211 Elemente, abweichend nur `kol-tabs`, weil Stencils Light-DOM-SSR benannte Slots nicht umhängt (Markup, nicht CSS).
-Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate`, Fink auf
-Layer. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
+Voraussetzungen: Layer-Reihenfolge als erstes CSS im Dokument, eine Light-DOM-Option in `@public-ui/hydrate`, Fink-Komponenten
+in denselben Layern und im Fink-Theme wie KoliBri-Komponenten. Ausführbarer Plan: [UMSETZUNGSPLAN.md](./UMSETZUNGSPLAN.md).
 
 ## Ausgangslage
 
@@ -524,14 +524,14 @@ Browser-Zielen statt ohne Ziele.
 
 ### Anforderungen und Entscheidungen
 
-| Punkt                                                                                     | Entscheidung                           |
-| ----------------------------------------------------------------------------------------- | -------------------------------------- |
-| Asset-URLs (Icon-Fonts) im Bundle umschreiben – `kolicons` lieferte zunächst 404          | umsetzen                               |
-| Tag-Präfix (`kol`/`fink`) als Build-Parameter, Theme-Paket gegen eine konkrete Bibliothek | umsetzen (TS)                          |
-| Fink-eigenes CSS ohne Layer (582 Regeln)                                                  | Fink stellt auf Layer um wie KoliBri   |
-| CSS der App ohne Layer schlägt vor der Hydration alle `kol-*`-Layer                       | in Kauf nehmen; im Projekt optimierbar |
-| Host-Regeln des Bundles nach der Hydration gegen `:host` im Shadow Root                   | später prüfen                          |
-| Layer-Reihenfolge als erstes CSS im Dokument                                              | umsetzen (gemessen nötig)              |
+| Punkt                                                                                     | Entscheidung                                                                                                           |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Asset-URLs (Icon-Fonts) im Bundle umschreiben – `kolicons` lieferte zunächst 404          | umsetzen                                                                                                               |
+| Tag-Präfix (`kol`/`fink`) als Build-Parameter, Theme-Paket gegen eine konkrete Bibliothek | umsetzen (TS)                                                                                                          |
+| Fink-eigenes CSS ohne Layer (582 Regeln)                                                  | wie KoliBri: Basis in `kol-*`-Basis-Layern, Theme-Anteil als `FINK-*` im Fink-Theme (97 Tags), kein eigener Layer (E1) |
+| CSS der App ohne Layer schlägt vor der Hydration alle `kol-*`-Layer                       | in Kauf nehmen; im Projekt optimierbar                                                                                 |
+| Host-Regeln des Bundles nach der Hydration gegen `:host` im Shadow Root                   | später prüfen                                                                                                          |
+| Layer-Reihenfolge als erstes CSS im Dokument                                              | umsetzen (gemessen nötig)                                                                                              |
 
 ## Umsetzungsplan
 

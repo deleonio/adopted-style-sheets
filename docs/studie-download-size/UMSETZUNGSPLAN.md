@@ -17,7 +17,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A3      | A    | `deleonio/adopted-style-sheets`                | Release 1.3: Fragment-Listen, Lazy-Loader, `preloadThemeStyles` | –            | Release, Tests grün                                          |
 | A4      | A    | `public-ui/kolibri`¹, dann `component-library` | KoliBri mit adopted-style-sheets 1.3; Fink-Theme als Listen     | A2, A3       | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`         | Build-Teilmenge als Opt-in mit Lazy-Fallback                    | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | B    | `fink-design-system/component-library`         | Fink-Komponenten-CSS in Layer `fink-component`                  | –            | Snapshots unverändert                                        |
+| B1      | A+B  | `fink-design-system/component-library`         | Fink-Komponenten an den Theme-Mechanismus anschließen (E1)      | –            | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`         | Layer-Reihenfolge im Dokument absichern                         | –            | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `fink-design-system/component-library`         | Generator `theme-ssr.min.css` (+ Map) im Build                  | B1, B2       | Bundle im Paket, 0 Abweichungen auf der Testseite            |
 | B4      | B    | `public-ui/kolibri`¹ + `component-library`     | Light-DOM-Option in `@public-ui/hydrate` und Fink-SSR           | B3           | SSR-Seite ohne Komponenten-`<style>`                         |
@@ -29,7 +29,8 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 ¹ `public-ui/kolibri` ist in der Studien-Session nicht freigegeben; für A4, B4 und B5 muss das Repository der
 Session hinzugefügt werden oder die Änderung geht als Issue/PR an das KoliBri-Team.
 
-Reihenfolge-Empfehlung: **A1 → A2** (größter Effekt, kein Lib-Release), parallel **B1 → B2 → B3**, dann B6 als
+Reihenfolge-Empfehlung: **A1 → A2** (größter Effekt, kein Lib-Release), parallel **B1 → B2 → B3** (B1 betrifft
+auch die SPA und vor A2 die Theme-Größe), dann B6 als
 Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
 
 ## Regeln für alle Sessions
@@ -43,13 +44,13 @@ Prüfstein vor **B7**. A3/A4 und B4/B5 hängen am KoliBri-Release.
 
 ## Entscheidungen vor Beginn
 
-| Nr. | Frage                                                         | Empfehlung                                                                                                                                 | betrifft |
-| --- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| E1  | Position des neuen Layers `fink-component` in der Reihenfolge | **ganz hinten** (nach `kol-theme-forced-colors`): kommt dem heutigen Verhalten „ohne Layer schlägt alle Layer" am nächsten                 | B1, B2   |
-| E2  | Name der Light-DOM-Option in `@public-ui/hydrate`             | z. B. `renderToString(html, { shadow: false, themeStylesheet: '/…/theme-ssr.min.css' })`                                                   | B4       |
-| E3  | Wo der SSR-Bundle-Generator läuft                             | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor     | B3       |
-| E4  | Wie die App Font Awesome anfordert                            | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                          | A1       |
-| E5  | Fix für benannte Slots                                        | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5) | B5       |
+| Nr. | Frage                                             | Empfehlung / Entscheidung                                                                                                                                                                                                                                                            | betrifft       |
+| --- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| E1  | Layer für das CSS der 47 Fink-eigenen Komponenten | **entschieden:** kein eigener Layer. Fink-Komponenten werden wie KoliBri-Komponenten behandelt: Basis-CSS in `kol-a11y`/`kol-global`/`kol-component`, Theme-Anteil als `FINK-*`-Schlüssel im Fink-Theme in `kol-theme-*`. Das Fink-Theme deckt alle 97 Tags ab (50 KoliBri, 47 Fink) | B1, B2, A1, A2 |
+| E2  | Name der Light-DOM-Option in `@public-ui/hydrate` | z. B. `renderToString(html, { shadow: false, themeStylesheet: '/…/theme-ssr.min.css' })`                                                                                                                                                                                             | B4             |
+| E3  | Wo der SSR-Bundle-Generator läuft                 | `packages/components` (Post-Build-Skript wie `scripts/build-ssr.mjs`): Nur dort liegen Basis-CSS der Komponenten **und** das Theme vor                                                                                                                                               | B3             |
+| E4  | Wie die App Font Awesome anfordert                | Attribut am Dokument, z. B. `<html data-fink-icons="fontawesome">`, ausgewertet im Global Script vor `register()`                                                                                                                                                                    | A1             |
+| E5  | Fix für benannte Slots                            | im KoliBri-Tabs-Template alle Panels rendern und inaktive per CSS/`hidden` ausblenden, statt Slots bedingt zu rendern (erst prüfen, s. B5)                                                                                                                                           | B5             |
 
 ---
 
@@ -166,20 +167,46 @@ CSS mit Source-Map aus dem Paket stylt alle Instanzen; die Hydration hängt Shad
 `s-id` setzt Stencil-SSR an jeden Host, `s-sn` an umgehängte Slot-Inhalte. Grenze ist der **Inhalt** verschachtelter
 Hosts (`[s-id] > *`), nicht der Host selbst (gemessen: `fink-empty-state` stylt seine `fink-heading`).
 
-### B1 · Fink-Komponenten-CSS in Layer
+### B1 · Fink-Komponenten an den Theme-Mechanismus anschließen (Spur A und B)
 
-**Repository:** `fink-design-system/component-library`, `packages/components/src/components/*/*.css` (47 Dateien).
+**Repository:** `fink-design-system/component-library`: `packages/components/src/components/*/*.css` (47 Dateien),
+`packages/theme/src` (Theme-Schlüssel), `packages/components/src/global/script.ts` (Registrierung).
 
-**Warum:** 582 Regeln der Fink-Komponenten stehen ohne Layer. Im Shadow DOM unkritisch, im globalen Bundle schlagen
-sie jede `kol-*`-Schicht (Entscheidung Auftraggeber: Fink stellt auf Layer um wie KoliBri).
+**Entscheidung E1:** Kein eigener Layer. Das Fink-Theme leitet `@public-ui/theme-default` ab, erweitert es und deckt
+alle 97 Tags ab: 50 KoliBri-Komponenten (1:1 nachgenutzt), gemischte Fink-Komponenten mit eingebetteten
+KoliBri-Komponenten und reine Fink-Komponenten. Alle bespielen dieselben Layer.
+
+**Ausgangslage (gemessen):** Die Fink-Theme-Map hat nur `GLOBAL` und 46 `KOL-*`-Schlüssel, keinen `FINK-*`-Schlüssel.
+Die Shadow Roots der Fink-Komponenten enthalten nur ihr eigenes Sheet (ohne Layer, kein KoliBri-Theme). Basis und
+Theming stecken ungetrennt in einer CSS-Datei je Komponente: 636 Regeln, davon 582 auf oberster Ebene, dazu 14
+`@media`, 10 `@container`, 5 `@keyframes`. Ohne Theme-Schlüssel sind auch `kol-avatar`, `kol-icon`, `kol-image`,
+`kol-spin`.
 
 **Schritte:**
 
-1. Je Datei den Inhalt in `@layer fink-component { … }` fassen; vorher die Reihenfolge-Deklaration wie bei KoliBri
-   voranstellen, mit `fink-component` an der Position aus E1.
-2. Lint-Regel/Skript, das ungelayerte Regeln in Komponenten-CSS meldet (analog `packages/theme/scripts/lint-styles.mjs`).
+1. Je Fink-Komponente das CSS aufteilen: Basis (Layout, Struktur, Zustände) in `@layer kol-component` (bzw.
+   `kol-a11y`/`kol-global`, wo KoliBri dieselben Regeln dort führt) mit der Layer-Reihenfolge-Deklaration wie bei
+   KoliBri vorneweg; Theme-Anteil (Farben, Typografie, Abstände aus `--fink-*`-Tokens) als Schlüssel `FINK-<NAME>` in
+   `packages/theme/src` in `@layer kol-theme-component`.
+2. Regeln, die eine **eingebettete** KoliBri-Komponente stylen (z. B. `fink-empty-state` → `.heading` auf
+   `fink-heading`), gehören zum Theme-Anteil (`kol-theme-component`). Gemessen: in `kol-component` verliert die Regel
+   im globalen Bundle gegen die Host-Regel aus `kol-theme-global` (16 statt 20 px), in `kol-theme-component` 0
+   Abweichungen.
+3. Fink-Komponenten registrieren sich wie KoliBri-Komponenten bei adopted-style-sheets (Theme-Adoption beim
+   Hydrieren, `transformTagName` beachten). Damit greift `GLOBAL` auch in ihren Shadow Roots (Fokus, Überschriften,
+   Schriften) und das Verstecken bis zum Styling.
+4. Theme-Schlüssel für `kol-avatar`, `kol-icon`, `kol-image`, `kol-spin` prüfen (fehlen heute).
+5. Lint-Skript, das ungelayerte Regeln in Komponenten-CSS meldet (analog `packages/theme/scripts/lint-styles.mjs`).
+6. Größe messen: Theme-Anteil der Fink-Komponenten zählt ab jetzt zur Theme-Größe aus Spur A (heute nicht gemessen,
+   ergibt sich erst aus der Aufteilung); Budget aus A2 entsprechend anpassen.
 
-**Abnahme:** `pnpm --filter @fink-ui/components test` grün; Theme-Snapshots unverändert; Lint-Skript meldet 0.
+**Abnahme:**
+
+- Sichtbare Änderungen der SPA (durch `GLOBAL` in Fink-Shadow-Roots) über die Theme-Snapshots
+  (`pnpm --filter @fink-ui/theme test`) und die Komponenten-Tests (`pnpm --filter @fink-ui/components test`) bewusst
+  abnehmen.
+- Lint-Skript meldet 0 ungelayerte Regeln.
+- SSR-Prüfstand (`poc/ssr-bundle-tag.mjs` mit `FINK_LAYER`/aus den neuen Quellen): keine zusätzlichen Abweichungen.
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
