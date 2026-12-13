@@ -12,6 +12,15 @@ const minifyCss = (css: string) =>
 		.replace(/;\}/g, '}') // Entferne unnötiges Semikolon vor geschweifter Klammer
 		.trim();
 
+/*
+ * Abwärtskompatibilität: KoliBri teilt den Speicher `A11yUi` zwischen allen gebündelten Kopien dieser Bibliothek
+ * (`globalThis.KoliBriGlobals.themes`). Stammt das geteilte Objekt von einer älteren Version, fehlen
+ * `THEME_SHEETS` und `THEME_LOADERS`; sie werden dann hier angelegt. `THEMES` hält immer das verkettete CSS als
+ * String, damit ältere Kopien es unverändert lesen.
+ */
+const themeSheets = (): Map<string, Map<string, string[]>> => (STORE.A11yUi.THEME_SHEETS ??= new Map<string, Map<string, string[]>>());
+const themeLoaders = (): Map<string, Map<string, Theming.LazyStyle>> => (STORE.A11yUi.THEME_LOADERS ??= new Map<string, Map<string, Theming.LazyStyle>>());
+
 const getThemeMap = <T>(store: Map<string, Map<string, T>>, themeName: string): Map<string, T> => {
 	let map = store.get(themeName);
 	if (!map) {
@@ -27,8 +36,8 @@ const getThemeMap = <T>(store: Map<string, Map<string, T>>, themeName: string): 
  */
 export const storeThemeStyle = (themeName: string, tagName: string, style: Theming.StyleValue, append = false): void => {
 	const themeMap = getThemeMap(STORE.A11yUi.THEMES, themeName);
-	const sheetMap = getThemeMap(STORE.A11yUi.THEME_SHEETS, themeName);
-	STORE.A11yUi.THEME_LOADERS.get(themeName)?.delete(tagName);
+	const sheetMap = getThemeMap(themeSheets(), themeName);
+	themeLoaders().get(themeName)?.delete(tagName);
 
 	if (Array.isArray(style) || (append && sheetMap.has(tagName))) {
 		const previous = append ? (sheetMap.get(tagName) ?? (themeMap.has(tagName) ? [themeMap.get(tagName) as string] : [])) : [];
@@ -46,7 +55,7 @@ export const storeThemeStyle = (themeName: string, tagName: string, style: Themi
 };
 
 export const storeThemeLoader = (themeName: string, tagName: string, loader: Theming.LazyStyle): void => {
-	getThemeMap(STORE.A11yUi.THEME_LOADERS, themeName).set(tagName, loader);
+	getThemeMap(themeLoaders(), themeName).set(tagName, loader);
 };
 
 const PENDING: Map<string, Promise<void>> = new Map();
@@ -59,7 +68,7 @@ const unwrap = (value: Theming.StyleValue | { default: Theming.StyleValue }): Th
  * wenn für den Schlüssel kein Loader offen ist – dann ist das CSS bereits synchron verfügbar.
  */
 export const resolveThemeStyle = (themeName: string, tagName: string): Promise<void> | undefined => {
-	const loader = STORE.A11yUi.THEME_LOADERS.get(themeName)?.get(tagName);
+	const loader = themeLoaders().get(themeName)?.get(tagName);
 	if (!loader) {
 		return undefined;
 	}
@@ -70,13 +79,13 @@ export const resolveThemeStyle = (themeName: string, tagName: string): Promise<v
 			.then(loader)
 			.then((value) => {
 				// Nur übernehmen, wenn der Loader nicht inzwischen ersetzt wurde.
-				if (STORE.A11yUi.THEME_LOADERS.get(themeName)?.get(tagName) === loader) {
+				if (themeLoaders().get(themeName)?.get(tagName) === loader) {
 					storeThemeStyle(themeName, tagName, unwrap(value));
 				}
 			})
 			.catch((error: unknown) => {
 				// Ein fehlgeschlagener Loader darf die Komponente nicht dauerhaft verstecken: ohne Theme-CSS weiter.
-				STORE.A11yUi.THEME_LOADERS.get(themeName)?.delete(tagName);
+				themeLoaders().get(themeName)?.delete(tagName);
 				log.error(`[Theming] Loading the styles of "${tagName}" for theme "${themeName}" failed.`, error);
 			})
 			.finally(() => PENDING.delete(key));
@@ -85,11 +94,16 @@ export const resolveThemeStyle = (themeName: string, tagName: string): Promise<v
 	return pending;
 };
 
-/** Die Stylesheets eines Theme-Schlüssels in Adoptionsreihenfolge; `['']`, wenn keins registriert ist. */
+/**
+ * Die Stylesheets eines Theme-Schlüssels in Adoptionsreihenfolge; `['']`, wenn keins registriert ist. Die Fragmente
+ * gelten nur, solange sie zum verketteten CSS in `THEMES` passen: Hat eine ältere Kopie der Bibliothek den Schlüssel
+ * seitdem direkt in `THEMES` geändert, gilt deren CSS.
+ */
 export const getThemeSheets = (themeName: string, tagName: string): string[] => {
-	const sheets = STORE.A11yUi.THEME_SHEETS.get(themeName)?.get(tagName);
-	if (sheets && sheets.length > 0) {
+	const joined = STORE.A11yUi.THEMES.get(themeName)?.get(tagName);
+	const sheets = themeSheets().get(themeName)?.get(tagName);
+	if (sheets && sheets.length > 0 && sheets.join('') === joined) {
 		return sheets;
 	}
-	return [STORE.A11yUi.THEMES.get(themeName)?.get(tagName) ?? ''];
+	return [joined ?? ''];
 };

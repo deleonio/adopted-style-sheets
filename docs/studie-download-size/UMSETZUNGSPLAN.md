@@ -71,6 +71,31 @@ Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrich
 
 **Repository:** `fink-design-system/component-library`.
 
+**Ausgangslage, Nachtrag aus dem Code (13.12.2026, Commit `fa5e54e`):** Das Theme-Paket enthält mehr als `FINK`:
+
+- `src/info.ts`: eine globale Theme-Registry (`globalThis[Symbol.for('fink.themes')]`) mit `defineFinkTheme`,
+  `addFinkThemes`, `onFinkThemesChange`, `setFinkThemeRegistrar`, `getFinkThemes`, dazu Tokens und
+  Override-Bausteine. `@fink-ui/components` re-exportiert das öffentlich (`src/index.ts`, ADR-08).
+- `src/index.ts`: `FINK`, `createTheme`, `buildFinkTheme` (eigene Themes auf Fink, KoliBri-Default oder fremden
+  KoliBri-Themes), `withTagNames`, `injectTokens`, KoliBri-Texte (`FINK_TRANSLATION_PATCHES`, aus der installierten
+  `@public-ui/components`-Version erzeugt).
+- Weitere Nutzer in `@fink-ui/components`: `ssr/index.mjs` und `scripts/build-ssr.mjs` (SSR), `scripts/themes.test.mjs`,
+  `scripts/bundle-theme-types.mjs`, Dev-Seite; Doku `docs/arc42*.md` (ADR-03 „privat, gebündelt“, ADR-08),
+  `docs/kolibri-integration.md`, `README.md`; Workflow `update-snapshots.yml`.
+- Folge: Dreht man nur die Abhängigkeit um, braucht `@fink-ui/components` das Theme weiter für SSR, Tests und
+  Dev-Seite. Das wäre ein Zyklus im Workspace, und die Reihenfolge von `pnpm -r build` wäre nicht mehr eindeutig.
+
+**Offene Designpunkte vor P0 (Entscheidung Auftraggeber):**
+
+- **D1:** Wohin wandern Registry, `defineFinkTheme`/`addFinkThemes` und die KoliBri-Texte? Vorschlag: in
+  `@fink-ui/components` (theme-neutral, brauchen keine Fink-Tokens außer bei `defineFinkTheme`), Tokens und `FINK`
+  ins Theme-Paket. `defineFinkTheme` braucht die Basis-Tokens und bliebe im Theme-Paket.
+- **D2:** Wie bekommen SSR, Tests und Dev-Seite das Theme ohne Zyklus? Vorschlag: SSR wandert gleich mit B4 nach
+  `@fink-ui/hydrate`, Theme-Tests ins Theme-Paket, die Dev-Seite lädt das Theme über ein eigenes Dev-Paket oder aus
+  dem Theme-Paket.
+- **D3:** Übergang: Bleibt `@fink-ui/components` eine Version lang ohne Theme-Import abwärtskompatibel (z. B. mit einem
+  Hinweis in der Konsole, wenn kein Theme registriert ist)?
+
 **Ausgangslage (gelesen auf `develop`, 13.12.2026):** `packages/theme` heißt `@fink-ui/theme`, ist `"private": true`
 (Version 0.1.0) und hängt nur von `@public-ui/theme-default` ab. `@fink-ui/components` führt es als
 `devDependency` (`workspace:*`), importiert es in `src/global/script.ts` (`buildFinkTheme`, `FINK`,
@@ -174,6 +199,20 @@ mit allen Codicons: 20,9 KB gzip (−59 %), ohne Konfiguration der App ([Studie,
 4. Kosten prüfen: +1.344 B roh / +435 B gzip im Lib-Bundle (Studie).
 
 **Abnahme:** `pnpm lint`, `pnpm test`, `pnpm build`, knip grün; Kompatibilitätstest grün; Release 1.3.0 (Minor).
+
+**Stand 13.12.2026 (Branch `claude/determined-ride-7hddp7`):** umgesetzt bis auf das Release.
+
+- Befund beim Härten: KoliBri ersetzt `STORE.A11yUi` durch ein geteiltes Objekt (`globalThis.KoliBriGlobals.themes`,
+  gelesen in `@public-ui/hydrate` 5.0.0-beta.7). Stammt es von einer älteren Kopie, fehlten `THEME_SHEETS` und
+  `THEME_LOADERS`, und der POC wäre mit einem `TypeError` abgebrochen. Jetzt legt `theme-store.ts` sie bei Bedarf an.
+- Ändert eine ältere Kopie einen Schlüssel direkt in `THEMES` (z. B. per `append`), gilt deren verketteter String
+  statt der veralteten Fragmente.
+- Je Fix ein Test in `tests/lazy-styles.test.ts`; beide schlagen ohne den Fix fehl (geprüft).
+- `createTheme` wird aus dem Paket exportiert (README zeigte den Import schon); README-Abschnitt „Fragment lists and
+  lazy styles“.
+- Kosten gemessen: `dist/index.mjs` 10.822 → 12.153 B roh (+1.331), 4.321 → 4.775 B gzip (+454).
+- Offen: Schritt 2 (Sichtbarkeit nach fehlgeschlagenem Loader im Browser), Version und Release. Die Version auf
+  `develop` ist `1.2.0-rc.3`; ob die Erweiterung als 1.2.0 oder 1.3.0 erscheint, entscheidet der Maintainer.
 
 ### A4 · KoliBri mit adopted-style-sheets 1.3, Fink-Theme als Fragment-Listen
 

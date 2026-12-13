@@ -21,10 +21,13 @@ type Store = {
 		STYLING_TASK_QUEUE: Map<HTMLElement, StylingTask>;
 		Theme?: RegisterThemeOptions;
 		THEMES: Map<string, Map<string, string>>;
-		/** Fragment-Listen je Theme und Tag (nur für Schlüssel, die als `string[]` registriert wurden). */
-		THEME_SHEETS: Map<string, Map<string, string[]>>;
-		/** Noch nicht aufgelöste Lazy-Loader je Theme und Tag. */
-		THEME_LOADERS: Map<string, Map<string, Theming.LazyStyle>>;
+		/**
+		 * Fragment-Listen je Theme und Tag (nur für Schlüssel, die als `string[]` registriert wurden). Optional, weil ein
+		 * von einer älteren Version angelegter, geteilter Speicher sie nicht hat (siehe `theme-store.ts`).
+		 */
+		THEME_SHEETS?: Map<string, Map<string, string[]>>;
+		/** Noch nicht aufgelöste Lazy-Loader je Theme und Tag (optional wie `THEME_SHEETS`). */
+		THEME_LOADERS?: Map<string, Map<string, Theming.LazyStyle>>;
 		THEME_FEATURES: Record<string, FeatureFlags>;
 		showAverageTimes: () => Record<string, number[]>;
 	};
