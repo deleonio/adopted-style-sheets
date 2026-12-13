@@ -1,0 +1,9 @@
+node_modules
+.packages
+browser/out
+# Aus den npm-Paketen abgeleitet (node extract-maps.mjs), nicht eingecheckt
+data/fink-map.json
+data/default-map.json
+package-lock.json
+data/ssr-base.json
+ssr-out

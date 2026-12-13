@@ -1,0 +1,19 @@
+{
+	"measuredAt": "2026-12-13T04:23:51.651Z",
+	"packages": {
+		"fink": "@fink-ui/components@0.1.16",
+		"themeDefault": "@public-ui/theme-default@5.0.0-beta.7"
+	},
+	"finkThemeChunk": {
+		"file": "index-B1l0PcrK.js",
+		"raw": 723545,
+		"gzip": 66436,
+		"brotli": 43915
+	},
+	"themeDefaultModule": {
+		"file": "dist/index.mjs",
+		"raw": 711005,
+		"gzip": 62446,
+		"brotli": 40693
+	}
+}

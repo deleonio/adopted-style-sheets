@@ -5,3 +5,7 @@ coverage/
 .reports/
 license-reports/
 .claude/
+# Lokal heruntergeladene npm-Pakete der Studien-POCs (nicht eingecheckt)
+docs/studie-download-size/poc/.packages/
+docs/studie-download-size/poc/ssr-out/
+docs/studie-download-size/poc/data/ssr-base.json
