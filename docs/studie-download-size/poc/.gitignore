@@ -5,3 +5,5 @@ browser/out
 data/fink-map.json
 data/default-map.json
 package-lock.json
+data/ssr-base.json
+ssr-out

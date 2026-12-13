@@ -1,0 +1,79 @@
+// POC SSR ohne Shadow DOM (Stand: Arbeitsstand, Abweichungen siehe ssr-diff): Seite A = Stencil-scoped SSR-Markup + NUR globales Bundle (kein JS); Seite B = Client-Rendering (Shadow DOM + adopted Theme).
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const [WEB, BUNDLE] = process.argv.slice(2);
+const FINK = path.resolve('.packages/fink-ui-components-0.1.16/package/dist/fink');
+const kolH = require('./.packages/public-ui-hydrate/package/dist/index.js');
+const BODY = `<main style="padding:16px;display:grid;gap:12px;max-width:640px">
+<kol-heading _label="Überschrift" _level="2"></kol-heading>
+<div><kol-button _label="Primär" _variant="primary"></kol-button> <kol-button _label="Sekundär" _variant="secondary"></kol-button> <kol-button _label="Deaktiviert" _disabled></kol-button></div>
+<kol-input-text _label="Name" _hint="Hinweistext" _required></kol-input-text>
+<kol-input-checkbox _label="Einverstanden"></kol-input-checkbox>
+<kol-select _label="Auswahl" _options='[{"label":"Eins","value":1},{"label":"Zwei","value":2}]'></kol-select>
+<kol-alert _type="info" _variant="card" _label="Hinweis">Alert-Inhalt</kol-alert>
+<kol-card _label="Karte"><p>Slot-Inhalt in der Karte</p></kol-card>
+<kol-badge _label="Badge"></kol-badge> <kol-link _label="Ein Link" _href="#"></kol-link>
+<kol-accordion _label="Akkordeon"><p>Inhalt</p></kol-accordion>
+</main>`;
+const head = (extra) => `<!doctype html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="/fink/fink.css">${extra}</head><body>`;
+const ssr = await kolH.renderToString(head('') + BODY + '</body></html>', { serializeShadowRoot: 'scoped', fullDocument: true });
+const tokens = fs.readFileSync(path.join(FINK, 'tokens.css'), 'utf8');
+let a = ssr.html
+	.replace(/<style sty-id="[^"]*"[^>]*>[\s\S]*?<\/style>/g, '')
+	.replace('</head>', `<style>${tokens}</style><link rel="stylesheet" href="/bundle.css"></head>`);
+fs.writeFileSync(`${WEB}/a.html`, a);
+fs.writeFileSync(`${WEB}/b.html`, head(`<script type="module" src="/fink/fink.esm.js"></script>`) + BODY.replace(/<(\/?)kol-/g, '<$1fink-') + '</body></html>');
+const srv = http
+	.createServer((q, r) => {
+		const u = decodeURI(q.url.split('?')[0]);
+		let f =
+			u === '/bundle.css'
+				? BUNDLE
+				: u.startsWith('/kolicons.')
+					? path.join(FINK, 'assets', 'icon-fonts', 'kolicons', path.basename(u))
+					: u.startsWith('/fink/')
+						? path.join(FINK, u.slice(6))
+						: path.join(WEB, u);
+		fs.readFile(f, (e, d) => {
+			if (e) {
+				r.writeHead(404);
+				return r.end();
+			}
+			r.writeHead(200, {
+				'content-type': f.endsWith('.js')
+					? 'text/javascript'
+					: f.endsWith('.css')
+						? 'text/css'
+						: f.endsWith('.html')
+							? 'text/html; charset=utf-8'
+							: 'application/octet-stream',
+			});
+			r.end(d);
+		});
+	})
+	.listen(0);
+const port = srv.address().port;
+const browser = await chromium.launch();
+const res = {};
+for (const p of ['a', 'b']) {
+	const page = await browser.newPage({ viewport: { width: 700, height: 900 }, deviceScaleFactor: 1 });
+	const errs = [];
+	page.on('response', (r) => r.status() >= 400 && errs.push(r.status() + ' ' + r.url().replace(/^http:\/\/localhost:\d+/, '')));
+	page.on('pageerror', (e) => errs.push(e.message));
+	await page.goto(`http://localhost:${port}/${p}.html`, { waitUntil: 'networkidle' });
+	await page.waitForTimeout(p === 'b' ? 2500 : 500);
+	await page.screenshot({ path: `${WEB}/${p}.png` });
+	res[p] = {
+		errs: errs.slice(0, 3),
+		shadowRoots: await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => e.shadowRoot).length),
+		dataTheme: await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+	};
+	await page.close();
+}
+await browser.close();
+srv.close();
+console.log(JSON.stringify(res));

@@ -8,7 +8,10 @@
 		"measure": "node measure.mjs > data/measure-output.md",
 		"tables": "node tables.mjs",
 		"matrix": "node matrix.mjs",
-		"browser": "node browser/build.mjs && node browser/run.mjs && H2=1 node browser/run.mjs"
+		"browser": "node browser/build.mjs && node browser/run.mjs && H2=1 node browser/run.mjs",
+		"ssr:base": "node ssr-extract-base.mjs .packages/fink-ui-components-0.1.16/package/dist/esm data/ssr-base.json",
+		"ssr:bundle": "node ssr-bundle.mjs ssr-out/stufe1 data/ssr-base.json stufe1 nest && node ssr-bundle.mjs ssr-out/statusquo data/ssr-base.json statusquo nest",
+		"ssr:compare": "node ssr-compare.mjs ssr-out ssr-out/statusquo/theme-ssr.min.css && node ssr-diff.mjs ssr-out ssr-out/statusquo/theme-ssr.min.css"
 	},
 	"dependencies": {
 		"esbuild": "0.25.12",
