@@ -30,8 +30,8 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`   | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
 | A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen    | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1)                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
-| B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern                                     | P0           | Reihenfolge im Browser korrekt                               |
+| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1        | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
+| B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                         | P0           | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
 | B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
 | B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5)     | B4           | `fink-tabs` 0 Abweichungen                                   |
@@ -380,6 +380,21 @@ Theming stecken ungetrennt in einer CSS-Datei je Komponente: 636 Regeln, davon 5
 - Lint-Skript meldet 0 ungelayerte Regeln.
 - SSR-Prüfstand (`poc/ssr-bundle-tag.mjs` mit `FINK_LAYER`/aus den neuen Quellen): keine zusätzlichen Abweichungen.
 
+**Stand 13.12.2026 (component-library, PR #40, Release 0.4.0):** Stufe 1 umgesetzt (Schritt 5 und die Layer-Hälfte von
+Schritt 1).
+
+- Alle 47 Komponenten-CSS beginnen mit KoliBris Layer-Reihenfolge (`kol-a11y, kol-global, kol-component,
+kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-colors`) und stehen vollständig in
+  `@layer kol-component`. Theme-Regeln unter `FINK-*` (`kol-theme-component`) setzen sich damit durch; vorher gewann
+  jede ungelayerte Komponentenregel.
+- Neutralität: Im Shadow Root konkurriert nichts Ungelayertes (PROPERTIES setzt nur Tokens; keine lokale Custom
+  Property heißt wie ein Token; `!important` nur in `image-list` und `splitter`, ohne Gegenspieler). Gemessen in der
+  React-Vorlage: 0 Abweichungen in 894 berechneten Styles (48 `fink-*`-Hosts, hell und dunkel, 30 Eigenschaften).
+- `packages/components/scripts/layers.test.mjs` meldet ungelayerte Regeln und eine fehlende Reihenfolge (schlägt ohne
+  die Änderung fehl).
+- Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritte 1–2), `GLOBAL` in Fink-Shadow-Roots
+  (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritte 4 und 6.
+
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
 **Repository:** `fink-design-system/component-library` (`packages/theme-default/scripts/icon-fonts.mjs`,
@@ -397,6 +412,16 @@ lightningcss entfernt außerdem die vorangestellte Reihenfolge beim Minifizieren
 
 **Abnahme:** `ORDER_FIRST=0` im Prüfstand darf keinen Unterschied mehr machen, oder die Doku verlangt die Datei
 ausdrücklich als erstes CSS; Check: Layer-Baum im Browser (`CSS.getLayersForNode`) zeigt `kol-a11y` zuerst.
+
+**Stand 13.12.2026 (component-library, PR #40, Release 0.4.0):** Schritt 1 umgesetzt, anders als geplant.
+
+- `fink.css` lädt im Dokument nur noch `assets/icon-fonts/fonts.css`: die `@font-face`-Regeln der drei Icon-Fonts
+  (3,8 KB statt 114 KB Icon-CSS in fünf verketteten Requests), ohne `@layer`. Die Klassen bringt das Theme in jeden
+  Shadow Root.
+- Für Icons im Light DOM bleibt `assets/icon-fonts/icon-fonts.css`; die Kolicons-Kopie darin steht ohne
+  `@layer kol-component`.
+- Nebenbei: Die Codicons-Kopie enthält nur noch CSS und Schrift (Assets 3,8 → 1,8 MB).
+- Test in `packages/theme-default/scripts/themes.test.mjs`. Schritt 2 folgt mit B3.
 
 ### B3 · Generator `theme-ssr.min.css`
 
