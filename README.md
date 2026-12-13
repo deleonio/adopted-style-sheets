@@ -115,6 +115,14 @@ await preloadThemeStyles('my-theme', ['my-table']);
 A component with a pending lazy style stays hidden until the style has loaded. If the loader fails, the component is
 shown without its theme styles and the error is logged.
 
+### One store for all copies
+
+Component libraries often bundle their own copy of this library (KoliBri even two: lazy and custom-elements build). Every
+copy uses the store under `globalThis.A11yUi`: the first copy creates it, every later copy adopts it and adds the fields
+an older version lacks. A theme registered through one copy therefore styles the components of another. Copies older than
+1.2.0-rc.4 still create their own store. If a component is styled with a theme that is not registered, the library logs
+one warning per theme name instead of rendering silently unstyled.
+
 ### Feature Flags
 
 Applications can opt in/out of optional component behaviors at registration time.
