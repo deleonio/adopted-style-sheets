@@ -52,6 +52,7 @@ export {
 	mergeFeatureFlags,
 	patchTheme,
 	patchThemeTag,
+	preloadThemeStyles,
 	register,
 	setTheme,
 	setThemeStyle,

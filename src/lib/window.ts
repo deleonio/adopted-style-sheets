@@ -1,4 +1,5 @@
 import type { FeatureFlags, RegisterThemeOptions, ThemeDetails } from '../theme';
+import type { Theming } from '../theming';
 import { isTestEnvironment } from './helpers';
 
 export type StylingTask = {
@@ -20,6 +21,10 @@ type Store = {
 		STYLING_TASK_QUEUE: Map<HTMLElement, StylingTask>;
 		Theme?: RegisterThemeOptions;
 		THEMES: Map<string, Map<string, string>>;
+		/** Fragment-Listen je Theme und Tag (nur für Schlüssel, die als `string[]` registriert wurden). */
+		THEME_SHEETS: Map<string, Map<string, string[]>>;
+		/** Noch nicht aufgelöste Lazy-Loader je Theme und Tag. */
+		THEME_LOADERS: Map<string, Map<string, Theming.LazyStyle>>;
 		THEME_FEATURES: Record<string, FeatureFlags>;
 		showAverageTimes: () => Record<string, number[]>;
 	};
@@ -42,6 +47,8 @@ export const STORE: Store = {
 		PERFORMANCE_MEASURES: new Map(),
 		STYLING_TASK_QUEUE: new Map(),
 		THEMES: new Map(),
+		THEME_SHEETS: new Map(),
+		THEME_LOADERS: new Map(),
 		THEME_FEATURES: {},
 		showAverageTimes: () => {
 			const averages: Record<string, number[]> = {};
