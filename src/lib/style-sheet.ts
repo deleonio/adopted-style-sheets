@@ -1,8 +1,12 @@
+import log from 'loglevel';
+
 import type { Generic, ThemeDetails } from '../';
-import { STORE } from '../';
 import type { ThemeEncroachCss } from '../theme';
+import { getThemeSheets, resolveThemeStyle } from './theme-store';
+import { STORE } from './window';
 
 const CSS_PROPERTIES_REGISTERED: Set<string> = new Set();
+const MISSING_THEMES: Set<string> = new Set();
 const CSS_SHEET_CACHE: Map<string, CSSStyleSheet> = new Map();
 const REGEX_CSS_PROPERTIES = /--[^;]+/g;
 const REGEX_SPLIT_CSS_PROPERTY = /:/;
@@ -171,15 +175,30 @@ const setThemeStyleAfterHydrated = (elm: HTMLElement, themeDetails: ThemeDetails
 	if (cachedStyles) {
 		switchStyle(elm, shadow, cachedStyles, resetCss);
 	} else {
-		const PROPERTY_STYLE = getCssStyle(themeName, 'PROPERTIES');
+		// Lazy-Schlüssel erst laden; die Komponente bleibt bis dahin unsichtbar (siehe pushToDoTask).
+		const pending = ['PROPERTIES', 'GLOBAL', elm.tagName].map((key) => resolveThemeStyle(themeName, key)).filter((p): p is Promise<void> => p !== undefined);
+		if (pending.length > 0) {
+			void Promise.all(pending).then(() => setThemeStyleAfterHydrated(elm, themeDetails, resetCss));
+			return;
+		}
+
+		// Ohne registriertes Theme bliebe die Komponente ohne Styles und ohne Hinweis (z. B. register aus einer anderen,
+		// nicht geteilten Kopie dieser Bibliothek). Einmal je Theme-Name warnen.
+		if (!STORE.A11yUi.THEMES.has(themeName) && !MISSING_THEMES.has(themeName)) {
+			MISSING_THEMES.add(themeName);
+			log.warn(
+				`[Theming] Theme "${themeName}" is not registered: <${elm.tagName.toLowerCase()}> is shown without theme styles. Register the theme before the components are defined, with a copy of adopted-style-sheets that shares globalThis.A11yUi.`,
+			);
+		}
+
 		const GLOBAL_STYLE = getCssStyle(themeName, 'GLOBAL');
-		const TAG_STYLE = getCssStyle(themeName, elm.tagName as Generic.Theming.Props<string, string>);
 
 		if (CSS_PROPERTIES_REGISTERED.has(themeName) === false) {
 			extractProperties(themeName, GLOBAL_STYLE);
 		}
 
-		const STYLES = [PROPERTY_STYLE, GLOBAL_STYLE, TAG_STYLE];
+		// Je Schlüssel ein oder mehrere Sheets (Fragmente); gleiche Fragmente teilen sich ein CSSStyleSheet (CSS_SHEET_CACHE).
+		const STYLES = [...getThemeSheets(themeName, 'PROPERTIES'), ...getThemeSheets(themeName, 'GLOBAL'), ...getThemeSheets(themeName, elm.tagName)];
 
 		encroachStyles(shadow, STYLES, themeDetails.encroachCss);
 
@@ -352,6 +371,17 @@ const deleteDoneTask = (elm: HTMLElement) => {
 	STORE.A11yUi.STYLING_TASK_QUEUE.delete(elm);
 	recalculateStylingDelay();
 };
+
+/**
+ * Lädt die Lazy-Styles der angegebenen Tags vorab (z. B. beim Routenwechsel oder per Prefetch), damit die
+ * Komponenten beim Mounten ohne zusätzliche Wartezeit gestylt werden.
+ */
+export const preloadThemeStyles = (themeName: string, tagNames: string[]): Promise<void> =>
+	Promise.all(
+		['PROPERTIES', 'GLOBAL', ...tagNames.map((tagName) => tagName.toUpperCase())]
+			.map((key) => resolveThemeStyle(themeName, key))
+			.filter((pending): pending is Promise<void> => pending !== undefined),
+	).then(() => undefined);
 
 export const setThemeStyle = (elm: HTMLElement, themeDetails: ThemeDetails) => {
 	pushToDoTask(elm, {

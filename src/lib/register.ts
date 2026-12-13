@@ -2,6 +2,7 @@ import log from 'loglevel';
 
 import type { Generic } from '../';
 import type { FeatureFlags, LoaderCallback, RegisterOptions, RegisterThemeOptions, ThemeDetails, ThemeEncroachCss } from '../theme';
+import { storeThemeLoader, storeThemeStyle } from './theme-store';
 import { STORE } from './window';
 
 let lockThemePatching = true;
@@ -21,22 +22,22 @@ const validateThemeName = (name: unknown) => {
 	}
 };
 
-const minifyCss = (css: string) =>
-	css
-		.replace(/\/\*[\s\S]*?\*\//g, '') // Entferne Kommentare
-		.replace(/\s*([{},;])\s*/g, '$1') // Entferne Leerzeichen rund um Tokens (ohne ':')
-		.replace(/:\s+/g, ':') // Entferne Leerzeichen nach ':'
-		.replace(/\s+/g, ' ') // Reduziere Mehrfach-Whitespace auf ein Leerzeichen
-		.replace(/;\}/g, '}') // Entferne unnötiges Semikolon vor geschweifter Klammer
-		.trim();
-
 /**
  * @deprecated use setThemeTag instead
  */
-export const patchThemeTag = (themeName: string, tagName: Generic.Theming.Props<string, string>, css: string, options?: Generic.Theming.PatchOptions): void =>
-	setThemeTag(themeName, tagName, css, options);
+export const patchThemeTag = (
+	themeName: string,
+	tagName: Generic.Theming.Props<string, string>,
+	css: Generic.Theming.StyleValue,
+	options?: Generic.Theming.PatchOptions,
+): void => setThemeTag(themeName, tagName, css, options);
 
-export const setThemeTag = (themeName: string, tagName: Generic.Theming.Props<string, string>, css: string, options?: Generic.Theming.PatchOptions): void => {
+export const setThemeTag = (
+	themeName: string,
+	tagName: Generic.Theming.Props<string, string>,
+	css: Generic.Theming.StyleValue,
+	options?: Generic.Theming.PatchOptions,
+): void => {
 	options = options ?? {};
 	options.append = options.append ?? false;
 
@@ -58,18 +59,7 @@ export const setThemeTag = (themeName: string, tagName: Generic.Theming.Props<st
 		);
 	}
 
-	let themeMap = STORE.A11yUi.THEMES.get(themeName);
-	if (!themeMap) {
-		themeMap = new Map();
-		STORE.A11yUi.THEMES.set(themeName, themeMap);
-	}
-
-	if (options.append && themeMap.has(tagName)) {
-		const prev = themeMap.get(tagName) as string;
-		themeMap.set(tagName, minifyCss(`${prev}${css}`));
-	} else {
-		themeMap.set(tagName, minifyCss(css));
-	}
+	storeThemeStyle(themeName, tagName, css, options.append);
 };
 
 /**
@@ -99,8 +89,12 @@ export const setTheme = (
 					? registerOptions.transformTagName(normalizedTagName)
 					: tagName;
 
-			if (typeof cssStyle === 'string' && cssStyle.length > 0) {
-				setThemeTag(name, domTagName.toUpperCase() as Generic.Theming.Props<string, string>, cssStyle, options);
+			const domTagKey = domTagName.toUpperCase() as Generic.Theming.Props<string, string>;
+			if ((typeof cssStyle === 'string' && cssStyle.length > 0) || (Array.isArray(cssStyle) && cssStyle.length > 0)) {
+				setThemeTag(name, domTagKey, cssStyle, options);
+			} else if (typeof cssStyle === 'function') {
+				// Lazy: wird erst beim ersten Styling einer Komponente dieses Tags (oder per preloadThemeStyles) geladen.
+				storeThemeLoader(name, domTagKey, cssStyle);
 			}
 		});
 	}

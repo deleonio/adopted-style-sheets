@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import { buildFragments } from '../lib/fragments.mjs';
+import { isIconRule, joinRules, splitRules } from '../lib/css-rules.mjs';
+import { sizes } from '../lib/sizes.mjs';
+const MAP = JSON.parse(fs.readFileSync('data/fink-map.json', 'utf8'));
+const f = buildFragments(MAP, { minFragmentBytes: 1024 });
+const keys = Object.keys(MAP).filter((k) => k !== 'GLOBAL');
+const rules = splitRules(MAP.GLOBAL);
+const g = joinRules(rules.filter((r) => !isIconRule(r) || /codicon/.test(r.selector)));
+const mod = { GLOBAL: g, sheets: Object.fromEntries(f.sheets), keys: Object.fromEntries(keys.map((k) => [k, f.keys[k]])) };
+console.log('V4I-safe (FA raus, Codicons voll)', sizes(Buffer.from(`export default ${JSON.stringify(mod)};`)), 'GLOBAL bytes', Buffer.byteLength(g));

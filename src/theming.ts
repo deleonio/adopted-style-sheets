@@ -6,8 +6,19 @@ export declare namespace Theming {
 		append?: boolean;
 	};
 	export type Props<Prefix extends string, Key extends string> = Uppercase<Common.PrefixedKey<Prefix, Key> | 'GLOBAL' | 'PROPERTIES'>;
+	/**
+	 * CSS eines Theme-Schlüssels:
+	 * - `string`:   ein Stylesheet (bisheriges Verhalten).
+	 * - `string[]`: mehrere Stylesheets (Fragmente). Gleiche Fragmente verschiedener Komponenten werden als ein
+	 *               gemeinsames `CSSStyleSheet` adoptiert (Dedup über Komponenten hinweg).
+	 * - Funktion:   Lazy-Loader; wird erst aufgerufen, wenn die erste Komponente dieses Tags gestylt wird
+	 *               (oder per `preloadThemeStyles`). Liefert `string`, `string[]` oder ein Modul mit `default`.
+	 */
+	export type StyleValue = string | string[];
+	export type LazyStyle = () => Promise<StyleValue | { default: StyleValue }>;
+	export type Style = StyleValue | LazyStyle;
 	export type Map<Prefix extends string, Key extends string> = {
-		[K in Props<Prefix, Key>]?: string;
+		[K in Props<Prefix, Key>]?: Style;
 	};
 	export type Patch<Name extends string, Prefix extends string, Key extends string> = (
 		name: Name,

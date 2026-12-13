@@ -1,0 +1,2455 @@
+{
+	"chunks": {
+		"measuredAt": "2026-12-13T04:23:51.651Z",
+		"packages": {
+			"fink": "@fink-ui/components@0.1.16",
+			"themeDefault": "@public-ui/theme-default@5.0.0-beta.7"
+		},
+		"finkThemeChunk": {
+			"file": "index-B1l0PcrK.js",
+			"raw": 723545,
+			"gzip": 66436,
+			"brotli": 43915
+		},
+		"themeDefaultModule": {
+			"file": "dist/index.mjs",
+			"raw": 711005,
+			"gzip": 62446,
+			"brotli": 40693
+		}
+	},
+	"structure": {
+		"keys": 47,
+		"totalBytes": 668514,
+		"globalBytes": 130279,
+		"globalStrippedBytes": 5754,
+		"globalSubsetBytes": 7820,
+		"componentBytes": 538235,
+		"fragmentBytes": 292043,
+		"fragmentSheets": 67,
+		"sharedFragments": 11,
+		"avgSheetsPerKey": 2.2,
+		"maxSheetsPerKey": 7,
+		"perKey": {
+			"GLOBAL": {
+				"raw": 130279,
+				"gzip": 26109,
+				"brotli": 21507
+			},
+			"KOL-ABBR": {
+				"raw": 140,
+				"gzip": 133,
+				"brotli": 108
+			},
+			"KOL-ACCORDION": {
+				"raw": 1388,
+				"gzip": 517,
+				"brotli": 413
+			},
+			"KOL-ALERT": {
+				"raw": 7782,
+				"gzip": 1286,
+				"brotli": 1091
+			},
+			"KOL-BADGE": {
+				"raw": 1204,
+				"gzip": 401,
+				"brotli": 326
+			},
+			"KOL-BREADCRUMB": {
+				"raw": 973,
+				"gzip": 367,
+				"brotli": 291
+			},
+			"KOL-BUTTON": {
+				"raw": 5385,
+				"gzip": 987,
+				"brotli": 840
+			},
+			"KOL-BUTTON-LINK": {
+				"raw": 1270,
+				"gzip": 379,
+				"brotli": 309
+			},
+			"KOL-CARD": {
+				"raw": 6599,
+				"gzip": 1054,
+				"brotli": 874
+			},
+			"KOL-COMBOBOX": {
+				"raw": 25088,
+				"gzip": 2636,
+				"brotli": 2311
+			},
+			"KOL-DETAILS": {
+				"raw": 1100,
+				"gzip": 421,
+				"brotli": 320
+			},
+			"KOL-DIALOG": {
+				"raw": 6791,
+				"gzip": 1061,
+				"brotli": 884
+			},
+			"KOL-DRAWER": {
+				"raw": 8401,
+				"gzip": 1327,
+				"brotli": 1119
+			},
+			"KOL-FORM": {
+				"raw": 8683,
+				"gzip": 1431,
+				"brotli": 1214
+			},
+			"KOL-HEADING": {
+				"raw": 518,
+				"gzip": 191,
+				"brotli": 152
+			},
+			"KOL-INPUT-CHECKBOX": {
+				"raw": 41399,
+				"gzip": 3766,
+				"brotli": 3233
+			},
+			"KOL-INPUT-COLOR": {
+				"raw": 17676,
+				"gzip": 2113,
+				"brotli": 1843
+			},
+			"KOL-INPUT-DATE": {
+				"raw": 19017,
+				"gzip": 2298,
+				"brotli": 1994
+			},
+			"KOL-INPUT-EMAIL": {
+				"raw": 18902,
+				"gzip": 2263,
+				"brotli": 1971
+			},
+			"KOL-INPUT-FILE": {
+				"raw": 24570,
+				"gzip": 2569,
+				"brotli": 2251
+			},
+			"KOL-INPUT-NUMBER": {
+				"raw": 19406,
+				"gzip": 2344,
+				"brotli": 2044
+			},
+			"KOL-INPUT-PASSWORD": {
+				"raw": 18902,
+				"gzip": 2263,
+				"brotli": 1971
+			},
+			"KOL-INPUT-RADIO": {
+				"raw": 22898,
+				"gzip": 2249,
+				"brotli": 1921
+			},
+			"KOL-INPUT-RANGE": {
+				"raw": 18693,
+				"gzip": 2251,
+				"brotli": 1970
+			},
+			"KOL-INPUT-TEXT": {
+				"raw": 18902,
+				"gzip": 2263,
+				"brotli": 1971
+			},
+			"KOL-LINK": {
+				"raw": 740,
+				"gzip": 317,
+				"brotli": 252
+			},
+			"KOL-LINK-BUTTON": {
+				"raw": 4592,
+				"gzip": 749,
+				"brotli": 618
+			},
+			"KOL-METER": {
+				"raw": 832,
+				"gzip": 274,
+				"brotli": 220
+			},
+			"KOL-MODAL": {
+				"raw": 6877,
+				"gzip": 1098,
+				"brotli": 915
+			},
+			"KOL-NAV": {
+				"raw": 8104,
+				"gzip": 1168,
+				"brotli": 974
+			},
+			"KOL-PAGINATION": {
+				"raw": 23702,
+				"gzip": 2680,
+				"brotli": 2352
+			},
+			"KOL-POPOVER-BUTTON": {
+				"raw": 5164,
+				"gzip": 836,
+				"brotli": 701
+			},
+			"KOL-PROGRESS": {
+				"raw": 749,
+				"gzip": 252,
+				"brotli": 207
+			},
+			"KOL-QUOTE": {
+				"raw": 113,
+				"gzip": 121,
+				"brotli": 105
+			},
+			"KOL-SELECT": {
+				"raw": 21372,
+				"gzip": 2457,
+				"brotli": 2159
+			},
+			"KOL-SINGLE-SELECT": {
+				"raw": 25023,
+				"gzip": 2607,
+				"brotli": 2285
+			},
+			"KOL-SKIP-NAV": {
+				"raw": 504,
+				"gzip": 259,
+				"brotli": 195
+			},
+			"KOL-SPLIT-BUTTON": {
+				"raw": 6756,
+				"gzip": 968,
+				"brotli": 827
+			},
+			"KOL-TABLE-STATEFUL": {
+				"raw": 51608,
+				"gzip": 4763,
+				"brotli": 4155
+			},
+			"KOL-TABLE-STATELESS": {
+				"raw": 51608,
+				"gzip": 4763,
+				"brotli": 4155
+			},
+			"KOL-TABS": {
+				"raw": 2458,
+				"gzip": 722,
+				"brotli": 621
+			},
+			"KOL-TEXTAREA": {
+				"raw": 19430,
+				"gzip": 2328,
+				"brotli": 2034
+			},
+			"KOL-TOOLBAR": {
+				"raw": 10500,
+				"gzip": 1119,
+				"brotli": 912
+			},
+			"KOL-TREE": {
+				"raw": 222,
+				"gzip": 158,
+				"brotli": 120
+			},
+			"KOL-TREE-ITEM": {
+				"raw": 978,
+				"gzip": 368,
+				"brotli": 270
+			},
+			"KOL-VERSION": {
+				"raw": 1054,
+				"gzip": 342,
+				"brotli": 271
+			},
+			"KOL-KOLIBRI": {
+				"raw": 162,
+				"gzip": 138,
+				"brotli": 115
+			}
+		}
+	},
+	"r0": {
+		"label": "R0 Erstbewertung",
+		"scenarios": {
+			"S1": {
+				"name": "Informationsseite (App = Seite)",
+				"app": 10,
+				"page": 10,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 166680
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 173034,
+							"gzip": 29588,
+							"brotli": 24299,
+							"requests": 1
+						},
+						"session": {
+							"raw": 173034,
+							"gzip": 29588,
+							"brotli": 24299,
+							"requests": 1
+						},
+						"parsedCss": 166680
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 173204,
+							"gzip": 33363,
+							"brotli": 27527,
+							"requests": 11
+						},
+						"session": {
+							"raw": 173204,
+							"gzip": 33363,
+							"brotli": 27527,
+							"requests": 11
+						},
+						"parsedCss": 166680
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"session": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"parsedCss": 42155
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 166492
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 42664,
+							"gzip": 4917,
+							"brotli": 4128,
+							"requests": 1
+						},
+						"session": {
+							"raw": 42664,
+							"gzip": 4917,
+							"brotli": 4128,
+							"requests": 1
+						},
+						"parsedCss": 41967
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 42624,
+							"gzip": 8863,
+							"brotli": 7394,
+							"requests": 11
+						},
+						"session": {
+							"raw": 42624,
+							"gzip": 8863,
+							"brotli": 7394,
+							"requests": 11
+						},
+						"parsedCss": 42155
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 42563,
+							"gzip": 9931,
+							"brotli": 8167,
+							"requests": 18
+						},
+						"session": {
+							"raw": 42563,
+							"gzip": 9931,
+							"brotli": 8167,
+							"requests": 18
+						},
+						"parsedCss": 41967
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 42664,
+							"gzip": 4917,
+							"brotli": 4128,
+							"requests": 1
+						},
+						"session": {
+							"raw": 42664,
+							"gzip": 4917,
+							"brotli": 4128,
+							"requests": 1
+						},
+						"parsedCss": 41967
+					}
+				}
+			},
+			"S2": {
+				"name": "Starter-App aus create-app (eine Seite)",
+				"app": 15,
+				"page": 15,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 378298
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 384972,
+							"gzip": 38521,
+							"brotli": 28159,
+							"requests": 1
+						},
+						"session": {
+							"raw": 384972,
+							"gzip": 38521,
+							"brotli": 28159,
+							"requests": 1
+						},
+						"parsedCss": 378298
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 385227,
+							"gzip": 55255,
+							"brotli": 46557,
+							"requests": 16
+						},
+						"session": {
+							"raw": 385227,
+							"gzip": 55255,
+							"brotli": 46557,
+							"requests": 16
+						},
+						"parsedCss": 378298
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"session": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"parsedCss": 253773
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 289218
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 165999,
+							"gzip": 10343,
+							"brotli": 7589,
+							"requests": 1
+						},
+						"session": {
+							"raw": 165999,
+							"gzip": 10343,
+							"brotli": 7589,
+							"requests": 1
+						},
+						"parsedCss": 164693
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 254647,
+							"gzip": 30755,
+							"brotli": 26424,
+							"requests": 16
+						},
+						"session": {
+							"raw": 254647,
+							"gzip": 30755,
+							"brotli": 26424,
+							"requests": 16
+						},
+						"parsedCss": 253773
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 165737,
+							"gzip": 28799,
+							"brotli": 24291,
+							"requests": 29
+						},
+						"session": {
+							"raw": 165737,
+							"gzip": 28799,
+							"brotli": 24291,
+							"requests": 29
+						},
+						"parsedCss": 164693
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 165999,
+							"gzip": 10343,
+							"brotli": 7589,
+							"requests": 1
+						},
+						"session": {
+							"raw": 165999,
+							"gzip": 10343,
+							"brotli": 7589,
+							"requests": 1
+						},
+						"parsedCss": 164693
+					}
+				}
+			},
+			"S3": {
+				"name": "Fachverfahren, Einstieg Übersicht",
+				"app": 34,
+				"page": 9,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 223017
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"session": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"parsedCss": 223017
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 229600,
+							"gzip": 37704,
+							"brotli": 31436,
+							"requests": 10
+						},
+						"session": {
+							"raw": 609713,
+							"gzip": 83070,
+							"brotli": 70399,
+							"requests": 35
+						},
+						"parsedCss": 223017
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"session": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"parsedCss": 98492
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 201076
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 263216,
+							"gzip": 15244,
+							"brotli": 10478,
+							"requests": 1
+						},
+						"session": {
+							"raw": 263216,
+							"gzip": 15244,
+							"brotli": 10478,
+							"requests": 1
+						},
+						"parsedCss": 76551
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 99020,
+							"gzip": 13204,
+							"brotli": 11303,
+							"requests": 10
+						},
+						"session": {
+							"raw": 479133,
+							"gzip": 58570,
+							"brotli": 50266,
+							"requests": 35
+						},
+						"parsedCss": 98492
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 77187,
+							"gzip": 14965,
+							"brotli": 12507,
+							"requests": 19
+						},
+						"session": {
+							"raw": 262485,
+							"gzip": 48630,
+							"brotli": 40749,
+							"requests": 57
+						},
+						"parsedCss": 76551
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 77273,
+							"gzip": 8078,
+							"brotli": 6286,
+							"requests": 1
+						},
+						"session": {
+							"raw": 262350,
+							"gzip": 37746,
+							"brotli": 31399,
+							"requests": 26
+						},
+						"parsedCss": 76551
+					}
+				}
+			},
+			"S4": {
+				"name": "Fachverfahren, Formularseite nach Einstieg über Übersicht",
+				"app": 34,
+				"page": 14,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 326338
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"session": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"parsedCss": 326338
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 333157,
+							"gzip": 50487,
+							"brotli": 42509,
+							"requests": 15
+						},
+						"session": {
+							"raw": 609713,
+							"gzip": 83070,
+							"brotli": 70399,
+							"requests": 35
+						},
+						"parsedCss": 326338
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"session": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"parsedCss": 201813
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 260441
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 263216,
+							"gzip": 15244,
+							"brotli": 10478,
+							"requests": 1
+						},
+						"session": {
+							"raw": 263216,
+							"gzip": 15244,
+							"brotli": 10478,
+							"requests": 1
+						},
+						"parsedCss": 135916
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 202577,
+							"gzip": 25987,
+							"brotli": 22376,
+							"requests": 15
+						},
+						"session": {
+							"raw": 479133,
+							"gzip": 58570,
+							"brotli": 50266,
+							"requests": 35
+						},
+						"parsedCss": 201813
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 136755,
+							"gzip": 23350,
+							"brotli": 19743,
+							"requests": 23
+						},
+						"session": {
+							"raw": 262485,
+							"gzip": 48630,
+							"brotli": 40749,
+							"requests": 57
+						},
+						"parsedCss": 135916
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 184909,
+							"gzip": 23148,
+							"brotli": 19192,
+							"requests": 10
+						},
+						"session": {
+							"raw": 262350,
+							"gzip": 37746,
+							"brotli": 31399,
+							"requests": 26
+						},
+						"parsedCss": 135916
+					}
+				}
+			},
+			"S5": {
+				"name": "Katalog/Doku: alle Komponenten",
+				"app": 46,
+				"page": 46,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 668514
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 668514
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 676814,
+							"gzip": 93113,
+							"brotli": 78906,
+							"requests": 47
+						},
+						"session": {
+							"raw": 676814,
+							"gzip": 93113,
+							"brotli": 78906,
+							"requests": 47
+						},
+						"parsedCss": 668514
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"session": {
+							"raw": 545452,
+							"gzip": 27988,
+							"brotli": 11580,
+							"requests": 1
+						},
+						"parsedCss": 543989
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 422322
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 301253,
+							"gzip": 16880,
+							"brotli": 11234,
+							"requests": 1
+						},
+						"session": {
+							"raw": 301253,
+							"gzip": 16880,
+							"brotli": 11234,
+							"requests": 1
+						},
+						"parsedCss": 297797
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 546234,
+							"gzip": 68613,
+							"brotli": 58773,
+							"requests": 47
+						},
+						"session": {
+							"raw": 546234,
+							"gzip": 68613,
+							"brotli": 58773,
+							"requests": 47
+						},
+						"parsedCss": 543989
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 300296,
+							"gzip": 55866,
+							"brotli": 46820,
+							"requests": 68
+						},
+						"session": {
+							"raw": 300296,
+							"gzip": 55866,
+							"brotli": 46820,
+							"requests": 68
+						},
+						"parsedCss": 297797
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 301253,
+							"gzip": 16880,
+							"brotli": 11234,
+							"requests": 1
+						},
+						"session": {
+							"raw": 301253,
+							"gzip": 16880,
+							"brotli": 11234,
+							"requests": 1
+						},
+						"parsedCss": 297797
+					}
+				}
+			}
+		}
+	},
+	"r1": {
+		"label": "R1 nach Kreuzverhör 1",
+		"scenarios": {
+			"S1": {
+				"name": "Informationsseite (App = Seite)",
+				"app": 10,
+				"page": 10,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 166680
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 173034,
+							"gzip": 29588,
+							"brotli": 24299,
+							"requests": 1
+						},
+						"session": {
+							"raw": 173034,
+							"gzip": 29588,
+							"brotli": 24299,
+							"requests": 1
+						},
+						"parsedCss": 166680
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 173204,
+							"gzip": 33363,
+							"brotli": 27527,
+							"requests": 11
+						},
+						"session": {
+							"raw": 173204,
+							"gzip": 33363,
+							"brotli": 27527,
+							"requests": 11
+						},
+						"parsedCss": 166680
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"session": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"parsedCss": 44221
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 166492
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"session": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"parsedCss": 44033
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 44800,
+							"gzip": 5524,
+							"brotli": 4644,
+							"requests": 1
+						},
+						"session": {
+							"raw": 44800,
+							"gzip": 5524,
+							"brotli": 4644,
+							"requests": 1
+						},
+						"parsedCss": 44033
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 44760,
+							"gzip": 9462,
+							"brotli": 7903,
+							"requests": 11
+						},
+						"session": {
+							"raw": 44760,
+							"gzip": 9462,
+							"brotli": 7903,
+							"requests": 11
+						},
+						"parsedCss": 44221
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 44699,
+							"gzip": 10530,
+							"brotli": 8676,
+							"requests": 18
+						},
+						"session": {
+							"raw": 44699,
+							"gzip": 10530,
+							"brotli": 8676,
+							"requests": 18
+						},
+						"parsedCss": 44033
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 44800,
+							"gzip": 5524,
+							"brotli": 4644,
+							"requests": 1
+						},
+						"session": {
+							"raw": 44800,
+							"gzip": 5524,
+							"brotli": 4644,
+							"requests": 1
+						},
+						"parsedCss": 44033
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 44665,
+							"gzip": 8847,
+							"brotli": 7580,
+							"requests": 6
+						},
+						"session": {
+							"raw": 60130,
+							"gzip": 11646,
+							"brotli": 10103,
+							"requests": 6
+						},
+						"parsedCss": 44033
+					}
+				}
+			},
+			"S2": {
+				"name": "Starter-App aus create-app (eine Seite)",
+				"app": 15,
+				"page": 15,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 378298
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 384972,
+							"gzip": 38521,
+							"brotli": 28159,
+							"requests": 1
+						},
+						"session": {
+							"raw": 384972,
+							"gzip": 38521,
+							"brotli": 28159,
+							"requests": 1
+						},
+						"parsedCss": 378298
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 385227,
+							"gzip": 55255,
+							"brotli": 46557,
+							"requests": 16
+						},
+						"session": {
+							"raw": 385227,
+							"gzip": 55255,
+							"brotli": 46557,
+							"requests": 16
+						},
+						"parsedCss": 378298
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"session": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"parsedCss": 255839
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 289218
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"session": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"parsedCss": 166759
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 168135,
+							"gzip": 10989,
+							"brotli": 8095,
+							"requests": 1
+						},
+						"session": {
+							"raw": 168135,
+							"gzip": 10989,
+							"brotli": 8095,
+							"requests": 1
+						},
+						"parsedCss": 166759
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 256783,
+							"gzip": 31354,
+							"brotli": 26933,
+							"requests": 16
+						},
+						"session": {
+							"raw": 256783,
+							"gzip": 31354,
+							"brotli": 26933,
+							"requests": 16
+						},
+						"parsedCss": 255839
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 167873,
+							"gzip": 29398,
+							"brotli": 24800,
+							"requests": 29
+						},
+						"session": {
+							"raw": 167873,
+							"gzip": 29398,
+							"brotli": 24800,
+							"requests": 29
+						},
+						"parsedCss": 166759
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 168135,
+							"gzip": 10989,
+							"brotli": 8095,
+							"requests": 1
+						},
+						"session": {
+							"raw": 168135,
+							"gzip": 10989,
+							"brotli": 8095,
+							"requests": 1
+						},
+						"parsedCss": 166759
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 167805,
+							"gzip": 25278,
+							"brotli": 22141,
+							"requests": 10
+						},
+						"session": {
+							"raw": 271763,
+							"gzip": 39139,
+							"brotli": 34663,
+							"requests": 10
+						},
+						"parsedCss": 166759
+					}
+				}
+			},
+			"S3": {
+				"name": "Fachverfahren, Einstieg Übersicht",
+				"app": 34,
+				"page": 9,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 223017
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"session": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"parsedCss": 223017
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 229600,
+							"gzip": 37704,
+							"brotli": 31436,
+							"requests": 10
+						},
+						"session": {
+							"raw": 609713,
+							"gzip": 83070,
+							"brotli": 70399,
+							"requests": 35
+						},
+						"parsedCss": 223017
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"session": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"parsedCss": 100558
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 201076
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"session": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"parsedCss": 78617
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 265352,
+							"gzip": 15890,
+							"brotli": 10941,
+							"requests": 1
+						},
+						"session": {
+							"raw": 265352,
+							"gzip": 15890,
+							"brotli": 10941,
+							"requests": 1
+						},
+						"parsedCss": 78617
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 101156,
+							"gzip": 13803,
+							"brotli": 11812,
+							"requests": 10
+						},
+						"session": {
+							"raw": 481269,
+							"gzip": 59169,
+							"brotli": 50775,
+							"requests": 35
+						},
+						"parsedCss": 100558
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 79323,
+							"gzip": 15564,
+							"brotli": 13016,
+							"requests": 19
+						},
+						"session": {
+							"raw": 264621,
+							"gzip": 49229,
+							"brotli": 41258,
+							"requests": 57
+						},
+						"parsedCss": 78617
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 79409,
+							"gzip": 8700,
+							"brotli": 6772,
+							"requests": 1
+						},
+						"session": {
+							"raw": 264486,
+							"gzip": 38368,
+							"brotli": 31885,
+							"requests": 26
+						},
+						"parsedCss": 78617
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 79306,
+							"gzip": 13935,
+							"brotli": 11959,
+							"requests": 9
+						},
+						"session": {
+							"raw": 288853,
+							"gzip": 43090,
+							"brotli": 38087,
+							"requests": 12
+						},
+						"parsedCss": 78617
+					}
+				}
+			},
+			"S4": {
+				"name": "Fachverfahren, Formularseite nach Einstieg über Übersicht",
+				"app": 34,
+				"page": 14,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 326338
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"session": {
+							"raw": 609135,
+							"gzip": 49752,
+							"brotli": 30951,
+							"requests": 1
+						},
+						"parsedCss": 326338
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 333157,
+							"gzip": 50487,
+							"brotli": 42509,
+							"requests": 15
+						},
+						"session": {
+							"raw": 609713,
+							"gzip": 83070,
+							"brotli": 70399,
+							"requests": 35
+						},
+						"parsedCss": 326338
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"session": {
+							"raw": 547588,
+							"gzip": 28620,
+							"brotli": 12044,
+							"requests": 1
+						},
+						"parsedCss": 203879
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 260441
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"session": {
+							"raw": 303389,
+							"gzip": 17516,
+							"brotli": 11731,
+							"requests": 1
+						},
+						"parsedCss": 137982
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 265352,
+							"gzip": 15890,
+							"brotli": 10941,
+							"requests": 1
+						},
+						"session": {
+							"raw": 265352,
+							"gzip": 15890,
+							"brotli": 10941,
+							"requests": 1
+						},
+						"parsedCss": 137982
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 204713,
+							"gzip": 26586,
+							"brotli": 22885,
+							"requests": 15
+						},
+						"session": {
+							"raw": 481269,
+							"gzip": 59169,
+							"brotli": 50775,
+							"requests": 35
+						},
+						"parsedCss": 203879
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 138891,
+							"gzip": 23949,
+							"brotli": 20252,
+							"requests": 23
+						},
+						"session": {
+							"raw": 264621,
+							"gzip": 49229,
+							"brotli": 41258,
+							"requests": 57
+						},
+						"parsedCss": 137982
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 187045,
+							"gzip": 23770,
+							"brotli": 19678,
+							"requests": 10
+						},
+						"session": {
+							"raw": 264486,
+							"gzip": 38368,
+							"brotli": 31885,
+							"requests": 26
+						},
+						"parsedCss": 137982
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 138823,
+							"gzip": 19811,
+							"brotli": 17537,
+							"requests": 5
+						},
+						"session": {
+							"raw": 376174,
+							"gzip": 53595,
+							"brotli": 47581,
+							"requests": 12
+						},
+						"parsedCss": 137982
+					}
+				}
+			},
+			"S5": {
+				"name": "Katalog/Doku: alle Komponenten",
+				"app": 46,
+				"page": 46,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 668514
+					},
+					"V1": {
+						"name": "Build-Teilmenge je App",
+						"pageLoad": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"session": {
+							"raw": 676032,
+							"gzip": 52716,
+							"brotli": 31690,
+							"requests": 1
+						},
+						"parsedCss": 668514
+					},
+					"V2": {
+						"name": "Lazy je Komponente",
+						"pageLoad": {
+							"raw": 676814,
+							"gzip": 93113,
+							"brotli": 78906,
+							"requests": 47
+						},
+						"session": {
+							"raw": 676814,
+							"gzip": 93113,
+							"brotli": 78906,
+							"requests": 47
+						},
+						"parsedCss": 668514
+					},
+					"V3": {
+						"name": "Icon-Split, sonst wie V0",
+						"pageLoad": {
+							"raw": 552143,
+							"gzip": 29682,
+							"brotli": 12726,
+							"requests": 1
+						},
+						"session": {
+							"raw": 552143,
+							"gzip": 29682,
+							"brotli": 12726,
+							"requests": 1
+						},
+						"parsedCss": 550392
+					},
+					"V4": {
+						"name": "Fragment-Dedup, ganzes Theme",
+						"pageLoad": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"session": {
+							"raw": 431833,
+							"gzip": 41641,
+							"brotli": 31436,
+							"requests": 1
+						},
+						"parsedCss": 422322
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"session": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"parsedCss": 304200
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"session": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"parsedCss": 304200
+					},
+					"V6": {
+						"name": "Lazy je Komponente + Icon-Split",
+						"pageLoad": {
+							"raw": 552925,
+							"gzip": 70146,
+							"brotli": 59985,
+							"requests": 47
+						},
+						"session": {
+							"raw": 552925,
+							"gzip": 70146,
+							"brotli": 59985,
+							"requests": 47
+						},
+						"parsedCss": 550392
+					},
+					"V7": {
+						"name": "Lazy Fragmente + Icon-Split",
+						"pageLoad": {
+							"raw": 306987,
+							"gzip": 57399,
+							"brotli": 48032,
+							"requests": 68
+						},
+						"session": {
+							"raw": 306987,
+							"gzip": 57399,
+							"brotli": 48032,
+							"requests": 68
+						},
+						"parsedCss": 304200
+					},
+					"V8": {
+						"name": "Hybrid: Einstiegs-Kern gebündelt, Rest lazy je Komponente",
+						"pageLoad": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"session": {
+							"raw": 307944,
+							"gzip": 18520,
+							"brotli": 12422,
+							"requests": 1
+						},
+						"parsedCss": 304200
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 306818,
+							"gzip": 45688,
+							"brotli": 40337,
+							"requests": 12
+						},
+						"session": {
+							"raw": 542856,
+							"gzip": 78246,
+							"brotli": 69728,
+							"requests": 12
+						},
+						"parsedCss": 304200
+					}
+				}
+			}
+		}
+	},
+	"r1min": {
+		"label": "R1 + Minifizierung (lightningcss)",
+		"scenarios": {
+			"S1": {
+				"name": "Informationsseite (App = Seite)",
+				"app": 10,
+				"page": 10,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"session": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"parsedCss": 151782
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"session": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"parsedCss": 43871
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 44640,
+							"gzip": 5524,
+							"brotli": 4624,
+							"requests": 1
+						},
+						"session": {
+							"raw": 44640,
+							"gzip": 5524,
+							"brotli": 4624,
+							"requests": 1
+						},
+						"parsedCss": 43871
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 44505,
+							"gzip": 8837,
+							"brotli": 7573,
+							"requests": 6
+						},
+						"session": {
+							"raw": 59700,
+							"gzip": 11591,
+							"brotli": 10076,
+							"requests": 6
+						},
+						"parsedCss": 43871
+					}
+				}
+			},
+			"S2": {
+				"name": "Starter-App aus create-app (eine Seite)",
+				"app": 15,
+				"page": 15,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"session": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"parsedCss": 344738
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"session": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"parsedCss": 165291
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 166673,
+							"gzip": 10900,
+							"brotli": 8029,
+							"requests": 1
+						},
+						"session": {
+							"raw": 166673,
+							"gzip": 10900,
+							"brotli": 8029,
+							"requests": 1
+						},
+						"parsedCss": 165291
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 166343,
+							"gzip": 25064,
+							"brotli": 22042,
+							"requests": 10
+						},
+						"session": {
+							"raw": 269040,
+							"gzip": 38767,
+							"brotli": 34524,
+							"requests": 10
+						},
+						"parsedCss": 165291
+					}
+				}
+			},
+			"S3": {
+				"name": "Fachverfahren, Einstieg Übersicht",
+				"app": 34,
+				"page": 9,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"session": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"parsedCss": 199662
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"session": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"parsedCss": 78168
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 262783,
+							"gzip": 15703,
+							"brotli": 10908,
+							"requests": 1
+						},
+						"session": {
+							"raw": 262783,
+							"gzip": 15703,
+							"brotli": 10908,
+							"requests": 1
+						},
+						"parsedCss": 78168
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 78859,
+							"gzip": 13841,
+							"brotli": 11913,
+							"requests": 9
+						},
+						"session": {
+							"raw": 285964,
+							"gzip": 42663,
+							"brotli": 37866,
+							"requests": 12
+						},
+						"parsedCss": 78168
+					}
+				}
+			},
+			"S4": {
+				"name": "Fachverfahren, Formularseite nach Einstieg über Übersicht",
+				"app": 34,
+				"page": 14,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"session": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"parsedCss": 301090
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"session": {
+							"raw": 300491,
+							"gzip": 17300,
+							"brotli": 11587,
+							"requests": 1
+						},
+						"parsedCss": 136689
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 262783,
+							"gzip": 15703,
+							"brotli": 10908,
+							"requests": 1
+						},
+						"session": {
+							"raw": 262783,
+							"gzip": 15703,
+							"brotli": 10908,
+							"requests": 1
+						},
+						"parsedCss": 136689
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 137532,
+							"gzip": 19658,
+							"brotli": 17489,
+							"requests": 5
+						},
+						"session": {
+							"raw": 372178,
+							"gzip": 53029,
+							"brotli": 47309,
+							"requests": 12
+						},
+						"parsedCss": 136689
+					}
+				}
+			},
+			"S5": {
+				"name": "Katalog/Doku: alle Komponenten",
+				"app": 46,
+				"page": 46,
+				"variants": {
+					"V0": {
+						"name": "Status quo: ganzes Theme, ein Chunk",
+						"pageLoad": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"session": {
+							"raw": 628813,
+							"gzip": 50627,
+							"brotli": 30315,
+							"requests": 1
+						},
+						"parsedCss": 623117
+					},
+					"V4I": {
+						"name": "Fragment-Dedup + Icon-Split, ganzes Theme",
+						"pageLoad": {
+							"raw": 305774,
+							"gzip": 18481,
+							"brotli": 12501,
+							"requests": 1
+						},
+						"session": {
+							"raw": 305774,
+							"gzip": 18481,
+							"brotli": 12501,
+							"requests": 1
+						},
+						"parsedCss": 302034
+					},
+					"V5": {
+						"name": "Build-Teilmenge + Dedup + Icon-Split",
+						"pageLoad": {
+							"raw": 305774,
+							"gzip": 18481,
+							"brotli": 12501,
+							"requests": 1
+						},
+						"session": {
+							"raw": 305774,
+							"gzip": 18481,
+							"brotli": 12501,
+							"requests": 1
+						},
+						"parsedCss": 302034
+					},
+					"V9": {
+						"name": "Co-Location: Theme-Teil im Lazy-Chunk der Komponente, gemeinsame Fragmente als eigene Chunks",
+						"pageLoad": {
+							"raw": 304648,
+							"gzip": 45445,
+							"brotli": 40293,
+							"requests": 12
+						},
+						"session": {
+							"raw": 538004,
+							"gzip": 77646,
+							"brotli": 69534,
+							"requests": 12
+						},
+						"parsedCss": 302034
+					}
+				}
+			}
+		}
+	},
+	"sensitivity": {
+		"compression": {
+			"V0": {
+				"gzip-1": 83326,
+				"gzip-6": 53948,
+				"gzip-9": 52716,
+				"br-5": 37003,
+				"br-11": 31690
+			},
+			"V4I": {
+				"gzip-1": 31486,
+				"gzip-6": 17849,
+				"gzip-9": 17516,
+				"br-5": 13691,
+				"br-11": 11731
+			},
+			"V5": {
+				"gzip-1": 18886,
+				"gzip-6": 11195,
+				"gzip-9": 10989,
+				"br-5": 9316,
+				"br-11": 8095
+			},
+			"V7": {
+				"gzip-1": 33789,
+				"gzip-6": 29575,
+				"gzip-9": 29398,
+				"br-5": 26797,
+				"br-11": 24800
+			}
+		},
+		"minFragment": {
+			"0": {
+				"sheets": 86,
+				"shared": 31,
+				"V7_S2": {
+					"raw": 162753,
+					"gzip": 30302,
+					"brotli": 25421,
+					"requests": 44
+				},
+				"V7_S5": {
+					"raw": 280568,
+					"gzip": 53975,
+					"brotli": 45169,
+					"requests": 87
+				},
+				"V4I_S5": {
+					"raw": 281748,
+					"gzip": 16598,
+					"brotli": 11733,
+					"requests": 1
+				}
+			},
+			"256": {
+				"sheets": 103,
+				"shared": 22,
+				"V7_S2": {
+					"raw": 163509,
+					"gzip": 30927,
+					"brotli": 25912,
+					"requests": 47
+				},
+				"V7_S5": {
+					"raw": 283631,
+					"gzip": 56612,
+					"brotli": 47252,
+					"requests": 104
+				},
+				"V4I_S5": {
+					"raw": 284741,
+					"gzip": 16916,
+					"brotli": 11926,
+					"requests": 1
+				}
+			},
+			"1024": {
+				"sheets": 67,
+				"shared": 11,
+				"V7_S2": {
+					"raw": 167873,
+					"gzip": 29398,
+					"brotli": 24800,
+					"requests": 29
+				},
+				"V7_S5": {
+					"raw": 302432,
+					"gzip": 56465,
+					"brotli": 47329,
+					"requests": 68
+				},
+				"V4I_S5": {
+					"raw": 303389,
+					"gzip": 17516,
+					"brotli": 11731,
+					"requests": 1
+				}
+			},
+			"4096": {
+				"sheets": 54,
+				"shared": 6,
+				"V7_S2": {
+					"raw": 167580,
+					"gzip": 28323,
+					"brotli": 23985,
+					"requests": 24
+				},
+				"V7_S5": {
+					"raw": 326969,
+					"gzip": 54881,
+					"brotli": 46304,
+					"requests": 55
+				},
+				"V4I_S5": {
+					"raw": 327910,
+					"gzip": 18620,
+					"brotli": 11611,
+					"requests": 1
+				}
+			},
+			"16384": {
+				"sheets": 46,
+				"shared": 0,
+				"V7_S2": {
+					"raw": 239874,
+					"gzip": 30374,
+					"brotli": 26194,
+					"requests": 16
+				},
+				"V7_S5": {
+					"raw": 522674,
+					"gzip": 67758,
+					"brotli": 58193,
+					"requests": 47
+				},
+				"V4I_S5": {
+					"raw": 523510,
+					"gzip": 28787,
+					"brotli": 11690,
+					"requests": 1
+				}
+			}
+		}
+	}
+}

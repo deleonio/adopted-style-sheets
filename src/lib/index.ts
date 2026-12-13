@@ -16,4 +16,4 @@ export {
 	register,
 } from './register';
 export { RobustStore } from './store';
-export { getCssStyle, setThemeStyle } from './style-sheet';
+export { getCssStyle, preloadThemeStyles, setThemeStyle } from './style-sheet';
