@@ -85,20 +85,28 @@ Reihenfolge-Empfehlung: **P0** zuerst (ändert Paketnamen und Abhängigkeitsrich
 - Folge: Dreht man nur die Abhängigkeit um, braucht `@fink-ui/components` das Theme weiter für SSR, Tests und
   Dev-Seite. Das wäre ein Zyklus im Workspace, und die Reihenfolge von `pnpm -r build` wäre nicht mehr eindeutig.
 
-**Stand 13.12.2026:** Schritt 1 begonnen: Umbenennung `packages/theme` → `packages/theme-default` /
-`@fink-ui/theme-default` ([component-library#38](https://github.com/fink-design-system/component-library/pull/38)); das
-Paket bleibt bis zu D1–D3 privat und gebündelt.
+**Stand 13.12.2026: umgesetzt, Review offen** in
+[component-library#38](https://github.com/fink-design-system/component-library/pull/38) (Commits `d82b651` Umbenennung,
+`a796a44` Aufteilung). Lokal grün: Builds aller Pakete und 8 Vorlagen, Lint/Format, Unit-Tests, Browser-Prüfung der
+Vorlagen 9 × 30/30 inkl. SSR; die Screenshot-Tests des Themes laufen nur in der CI. `@fink-ui/theme-default` und
+`@fink-ui/hydrate` bleiben bis zum Release 0.2.0 `private` (dann `private` entfernen, Versionen auf 0.2.0, beide in
+`publish.yml` aufnehmen); die Website zieht mit 0.2.0 nach.
 
-**Offene Designpunkte vor P0 (Entscheidung Auftraggeber):**
+**Entscheidungen D1–D3 (Auftraggeber, 13.12.2026):**
 
-- **D1:** Wohin wandern Registry, `defineFinkTheme`/`addFinkThemes` und die KoliBri-Texte? Vorschlag: in
-  `@fink-ui/components` (theme-neutral, brauchen keine Fink-Tokens außer bei `defineFinkTheme`), Tokens und `FINK`
-  ins Theme-Paket. `defineFinkTheme` braucht die Basis-Tokens und bliebe im Theme-Paket.
-- **D2:** Wie bekommen SSR, Tests und Dev-Seite das Theme ohne Zyklus? Vorschlag: SSR wandert gleich mit B4 nach
-  `@fink-ui/hydrate`, Theme-Tests ins Theme-Paket, die Dev-Seite lädt das Theme über ein eigenes Dev-Paket oder aus
-  dem Theme-Paket.
-- **D3:** Übergang: Bleibt `@fink-ui/components` eine Version lang ohne Theme-Import abwärtskompatibel (z. B. mit einem
-  Hinweis in der Konsole, wenn kein Theme registriert ist)?
+- **D1 – Registry → `@fink-ui/components`:** Registry (`registerFinkTheme`, `getFinkBaseTheme`, `addFinkThemes`,
+  `onFinkThemesChange` …) und KoliBri-Texte liegen in `src/themes.ts` der Bibliothek, auch einzeln als
+  `dist/themes.mjs` (ohne Stencil-Laufzeit, in Node ladbar). Tokens, `FINK`, `defineFinkTheme` und die
+  Override-Bausteine bleiben im Theme-Paket; es liefert `FINK_DEFAULT_THEME` (`info`, `css`, `theme`, `build`).
+- **D2 – SSR/Tests umziehen:** SSR als neues Paket `@fink-ui/hydrate` (Code unverändert aus `dist/ssr`; der
+  Fragment-Modus aus E2 folgt in B4), `themes.test.mjs` im Theme-Paket. Die Dev-Seite lädt das gebaute Theme über eine
+  bedingte Stencil-Kopie aus `packages/theme-default` nach `www/theme` (keine Paketabhängigkeit, kein Zyklus).
+- **D3 – hart mit Konsolenhinweis:** Ab 0.2.0 meldet die App das Theme an (`import '@fink-ui/theme-default/auto'` oder
+  `registerFinkTheme(FINK_DEFAULT_THEME)`). Ohne Theme registriert das Global Script die Elemente ohne Styles und warnt;
+  ein später angemeldetes Theme registriert es nachträglich. Vorlagen und Doku sind im selben Schritt umgestellt.
+- **Abweichung vom Entwurf:** `/auto` meldet nur das Theme an und ruft `defineCustomElements()` nicht selbst auf. Grund:
+  Die Adapter (FinkProvider, Vue-Plugin, Angular-Bootstrap) rufen es ohnehin; ein zweiter Aufruf würde das Global
+  Script doppelt ausführen.
 
 **Ausgangslage (gelesen auf `develop`, 13.12.2026):** `packages/theme` heißt `@fink-ui/theme`, ist `"private": true`
 (Version 0.1.0) und hängt nur von `@public-ui/theme-default` ab. `@fink-ui/components` führt es als
