@@ -460,6 +460,10 @@ Theme-Build folgt.
   (547.151 B = 534,3 KB min, 165 Blöcke, 147 privat, 272 `@scope`, 0 unübersetzte `:host`/`::slotted`).
 - Den Tag-Präfix legt der Aufrufer fest (Tag-Namen in `sheets`), ebenso die Asset-URLs (`rewriteUrl`) und die
   Browser-Ziele (`targets`). Test: `tests/ssr-bundle.test.ts`.
+- 1.2.0-rc.6 (14.12.2026, B7 Hebel 1 teilweise vorgezogen): Ein Reihenfolge-Zyklus machte bisher alle nachgelagerten
+  Blöcke aller Tags privat. Jetzt werden die Listen je Layer zusammengeführt; ein Zyklus kostet nur eine Kopie des
+  kleinsten wartenden Blocks. Eingaben der Studie: 547.151 → 453.847 B (−17 %), Kopien 147 → 1. Aktuelles Fink-Theme
+  (0.4.0, 97 Tags): 821,9 → 493,8 KB min, 54,3 → 41,8 KB gzip, Kopien 315 → 9.
 
 ### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
