@@ -8,7 +8,7 @@ describe('ssr-bundle', () => {
 		assert.deepEqual(toScopeSelector('::slotted(p)'), { selector: ':is(p)[s-sn]', slotted: true });
 	});
 
-	it('shares identical layer blocks, hoists @font-face, rewrites URLs and leads with the layer order', () => {
+	it('shares identical rules, hoists @font-face, rewrites URLs and leads with the layer order', () => {
 		const shared = '@layer kol-a11y, kol-global, kol-component;@layer kol-global { :host { color: red; } }';
 		const { code, stats } = createSsrBundle({
 			sheets: [
@@ -25,7 +25,7 @@ describe('ssr-bundle', () => {
 		assert.equal(stats.privatized, 0);
 	});
 
-	it('keeps the block order of each tag in a cycle and shares the rest', () => {
+	it('keeps the rule order of each tag in a cycle and shares the rest', () => {
 		const x = '@layer kol-component { .x { color: red; } }';
 		const y = '@layer kol-component { .y { color: blue; } }';
 		const z = '@layer kol-component { .z { color: green; } }';
@@ -41,6 +41,19 @@ describe('ssr-bundle', () => {
 		assert.deepEqual(order('fink-b'), ['y', 'x', 'z']);
 		assert.match(code, /@scope ?\(:is\(fink-a,fink-b\)\) to \([^)]*\)\{\.z\{/);
 		assert.equal(stats.privatized, 1);
+	});
+
+	it('shares identical rules of otherwise different sheets once and keeps rules in a row for the same tags together', () => {
+		const { code } = createSsrBundle({
+			sheets: [
+				{ tag: 'fink-a', css: ['@layer kol-component { .shared { color: red; } .a1 { margin: 0; } .a2 { margin: 1px; } }'] },
+				{ tag: 'fink-b', css: ['@layer kol-component { .shared { color: red; } .b { margin: 2px; } }'] },
+			],
+		});
+		assert.equal(code.match(/\.shared\{/g)?.length, 1, code);
+		assert.match(code, /@scope ?\(:is\(fink-a,fink-b\)\) to \([^)]*\)\{\.shared\{color:red\}\}/);
+		assert.match(code, /@scope ?\(fink-a\) to \([^)]*\)\{\.a1\{margin:0\}\.a2\{margin:1px\}\}/);
+		assert.equal(code.match(/@scope/g)?.length, 3, code);
 	});
 
 	it('lowers host rules by one class, so the outer context wins as in the shadow DOM', () => {
