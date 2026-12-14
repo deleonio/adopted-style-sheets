@@ -628,5 +628,5 @@ Das Dependency-Update von adopted-style-sheets in KoliBri gehört nicht hierher,
 | Prüfstand vergleicht per Index                     | falsche Abweichungen bei unterschiedlicher Knotenzahl | B6: je Komponente und mit stabiler Zuordnung                             |
 | Zwei Kopien von adopted-style-sheets auf `window`  | KoliBris Kopie liest Daten der Fink-Kopie falsch      | A3 Schritt 0: `THEMES` bleibt String, Kompatibilitätstest                |
 | Paketschnitt ist ein Breaking Change               | Apps auf Fink 0.1.x müssen das Theme registrieren     | P0: Einzeiler-Einstieg `/auto`, Migrationshinweis                        |
-| Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: bestätigt, behoben mit `idOffset` je Fragment             |
+| Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: bestätigt, behoben mit `idOffset` je Fragment              |
 | Basis-CSS-Extraktion aus dem ESM-Build             | bricht bei Stencil-Änderungen                         | B3 Schritt 1: aus Quellen/`dist/collection` lesen                        |
