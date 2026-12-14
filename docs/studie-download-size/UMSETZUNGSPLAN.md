@@ -591,7 +591,7 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 
 **Abnahme:** 0 Abweichungen oder je Ausnahme ein Eintrag mit Ursache; CI grün.
 
-**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt mit Chromium und Firefox, Safari offen.
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt mit Chromium und Firefox; WebKit nachgeprüft (siehe unten).
 
 - Test `packages/theme-default/scripts/ssr-fidelity/ssr-fidelity.test.mjs` im `test`-Skript des Theme-Pakets (läuft in
   der CI im Job `ci` mit Chromium, ca. 6 s). 96 Proben (`samples.mjs`): die HTML-Beispiele des Website-Katalogs, ergänzt
@@ -618,7 +618,12 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 - Firefox (`FIDELITY_BROWSER=firefox`, lokal; die CI bleibt bei Chromium): dieselben Ausnahmen, sonst 0 Abweichungen.
   Zwei Fehler im Test behoben: ein abgeschnittenes GIF als Testbild (Firefox zeigt den Alt-Text) und Lazy-Bilder
   außerhalb des Viewports, die Firefox nie lädt (jetzt vor dem Messen auf beiden Seiten geladen, auch im Shadow DOM).
-  Safari: WebKit fehlt in der Arbeitsumgebung, nicht geprüft.
+- WebKit (`FIDELITY_BROWSER=webkit`, lokal mit Playwright 1.63 / WebKit 26.6, 14.12.2026, Stand component-library 0.5.0):
+  dieselben Ausnahmen, sonst 0 Abweichungen (119 Proben). Nur Seite B (Client) hat Konsolenfehler: 404 für
+  `kolicons.woff2/.woff/.ttf/.svg` relativ zur Seite. Ursache (K-Liste): Das Komponenten-CSS von
+  `@public-ui/components` (z. B. `kol-alert`) enthält ein `@font-face` für `kolicons` mit relativer URL. Chromium und
+  Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Ob die KoliBri-Icons in
+  Safari trotzdem erscheinen (über das `@font-face` aus `fink.css` im Dokument), ist nicht geprüft.
 
 ### B7 · Bundle auf das Minimum optimieren
 
