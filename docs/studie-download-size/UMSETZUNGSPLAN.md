@@ -622,8 +622,8 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
   dieselben Ausnahmen, sonst 0 Abweichungen (119 Proben). Nur Seite B (Client) hat Konsolenfehler: 404 für
   `kolicons.woff2/.woff/.ttf/.svg` relativ zur Seite. Ursache (K-Liste): Das Komponenten-CSS von
   `@public-ui/components` (z. B. `kol-alert`) enthält ein `@font-face` für `kolicons` mit relativer URL. Chromium und
-  Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Ob die KoliBri-Icons in
-  Safari trotzdem erscheinen (über das `@font-face` aus `fink.css` im Dokument), ist nicht geprüft.
+  Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Die KoliBri-Icons
+  erscheinen trotzdem (über das `@font-face` aus `fink.css` im Dokument; Screenshot der Vue-Vorlage in WebKit).
 
 ### B7 · Bundle auf das Minimum optimieren
 
