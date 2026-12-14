@@ -36,6 +36,16 @@ describe('ssr-bundle', () => {
 		);
 		assert.match(code, /:where\(\.sc-fink-a-default:not\(\.sc-fink-a-default-h\)\)\{\.a&\{margin:0\}\}/);
 		assert.match(code, /:where\(\.sc-fink-b-default-h\)\{display:block\}/);
+		// hostScoped: a host without its own scope class needs no `:not(…-h)` exclusion.
+		const { code: lean } = createSsrBundle({
+			sheets: [
+				{ tag: 'fink-a', css: ['@layer kol-component { .shared { color: red; } }'] },
+				{ tag: 'fink-b', css: ['@layer kol-component { .shared { color: red; } }'] },
+			],
+			scopeClass: (tag) => `sc-${tag}-default`,
+			hostScoped: (tag) => tag !== 'fink-b',
+		});
+		assert.match(lean, /:where\(\.sc-fink-a-default:not\(\.sc-fink-a-default-h\), ?\.sc-fink-b-default\)\{\.shared&\{color:red\}\}/);
 	});
 
 	it('translates :host and ::slotted into @scope selectors', () => {
