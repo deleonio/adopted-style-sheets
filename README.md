@@ -146,7 +146,8 @@ The bundle starts with the layer order statement (default: KoliBri's layers).
 **Encapsulation `class` (default, every browser):** the classes of Stencil's scoped rendering (`sc-<id>` on everything a
 component renders, `-h` on the host, `-s` on slot containers). Every compound of a selector gets the component's class in
 `:where()`, so the specificity stays as in the shadow root; the host is excluded (Stencil also puts the class on a host
-rendered with `<Host class="…">`). `:host` becomes `.sc-<id>-h`, as the subject `:where(.sc-<id>-h)`: as in the shadow
+rendered with `<Host class="…">`). If you know which tags render such a host, `hostScoped: (tag) => …` returning false
+for all others drops that exclusion (`:not(.sc-<id>-h)`) for them. `:host` becomes `.sc-<id>-h`, as the subject `:where(.sc-<id>-h)`: as in the shadow
 DOM, a rule of the outer context on a nested host wins over the host's own `:host` rules. `::slotted(X)` matches the
 children of the slot containers that the component did not render itself. Rules are nested under their classes (CSS
 nesting, Baseline widely available), so a list of classes stands once per run of rules. Content inserted with
