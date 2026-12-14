@@ -403,8 +403,19 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   Regeln, die zusätzlich dort steht. Prüfstand unverändert, Bundle −2,6 KB min.
 - Schritt 4 geprüft (14.12.2026): Auch `@public-ui/theme-default` hat keine Schlüssel für `kol-avatar`, `kol-icon`,
   `kol-image`, `kol-spin` (46 von 50 KoliBri-Tags); die Komponenten kommen mit ihrem Basis-CSS aus. Kein Handlungsbedarf.
-- Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritt 1), `GLOBAL` in Fink-Shadow-Roots
-  (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritt 6 (folgt aus Schritt 1).
+- Schritt 1 und 6 umgesetzt (14.12.2026, component-library): Farben, Typografie, Rahmen, Radien und Schatten der 47
+  Komponenten (664 von 1.931 Deklarationen) stehen als `FINK-<TAG>` (43 Schlüssel,
+  `packages/theme-default/src/component-themes.ts`) in `kol-theme-component`. Aufgeteilt nach Eigenschafts-Familien: Shorthand und Longhands (z. B.
+  `font`, `font-size`, `line-height`) liegen je Komponente ganz auf einer Seite, so bleibt die Kaskade unter den eigenen
+  Regeln gleich; eigene Custom Properties, `!important` und `@keyframes` bleiben in der Komponente. Client vorher/nachher:
+  119 Proben, 21 Eigenschaften, 0 Abweichungen; SSR-Prüfstand weiter grün (Chromium, Firefox). Größe: Komponenten-CSS
+  25,5 → 18,5 KB gzip (je Komponente), Theme-Chunk +4,1 KB gzip (Budget 34 → 38 KB), SSR-Bundle 374,6 → 379,2 KB min /
+  41,8 → 42,95 KB gzip. Test `layers.test.mjs`: kein Theme-Anteil im Komponenten-CSS.
+- Veröffentlicht mit component-library 0.5.0 (14.12.2026). Vorher behoben (component-library#47): `buildFinkTheme`
+  legte die `FINK-*`-Schlüssel nur bei `base: 'fink'` bei. Bei Themes mit `base: 'kolibri'` oder einem fremden
+  KoliBri-Theme (fast alle Marken-Themes der Website) hätten die Fink-Komponenten sonst Farben und Typografie verloren.
+  Jetzt bekommt jede Grundlage sie (Amsterdam: 43 von 43 Schlüsseln, ohne Fix 0).
+- Offen: `GLOBAL` in Fink-Shadow-Roots (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber).
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
@@ -485,7 +496,7 @@ Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs`
   `fink-empty-state` → `fink-heading` 16 statt 20 px, behoben mit B1 Schritt 2.
 - `targets` geprüft und verworfen (lightningcss 1.33, Bundle 494,6 KB / 42,2 KB gzip): `defaults` 496,3 / 42,3 KB und
   schreibt alle 48 `light-dark()` um; `last 2 versions and not dead` 494,0 / 42,1 KB. Kein Gewinn, daher ohne Ziele.
-- Offen: der Prüfstand als CI-Test (B6).
+- Prüfstand als CI-Test: umgesetzt mit B6 (`ssr-fidelity.test.mjs` im `test`-Skript des Theme-Pakets).
 
 ### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
@@ -584,7 +595,7 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 
 **Abnahme:** 0 Abweichungen oder je Ausnahme ein Eintrag mit Ursache; CI grün.
 
-**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt mit Chromium und Firefox, Safari offen.
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt mit Chromium und Firefox; WebKit nachgeprüft (siehe unten).
 
 - Test `packages/theme-default/scripts/ssr-fidelity/ssr-fidelity.test.mjs` im `test`-Skript des Theme-Pakets (läuft in
   der CI im Job `ci` mit Chromium, ca. 6 s). 96 Proben (`samples.mjs`): die HTML-Beispiele des Website-Katalogs, ergänzt
@@ -611,7 +622,12 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 - Firefox (`FIDELITY_BROWSER=firefox`, lokal; die CI bleibt bei Chromium): dieselben Ausnahmen, sonst 0 Abweichungen.
   Zwei Fehler im Test behoben: ein abgeschnittenes GIF als Testbild (Firefox zeigt den Alt-Text) und Lazy-Bilder
   außerhalb des Viewports, die Firefox nie lädt (jetzt vor dem Messen auf beiden Seiten geladen, auch im Shadow DOM).
-  Safari: WebKit fehlt in der Arbeitsumgebung, nicht geprüft.
+- WebKit (`FIDELITY_BROWSER=webkit`, lokal mit Playwright 1.63 / WebKit 26.6, 14.12.2026, Stand component-library 0.5.0):
+  dieselben Ausnahmen, sonst 0 Abweichungen (119 Proben). Nur Seite B (Client) hat Konsolenfehler: 404 für
+  `kolicons.woff2/.woff/.ttf/.svg` relativ zur Seite. Ursache (K-Liste): Das Komponenten-CSS von
+  `@public-ui/components` (z. B. `kol-alert`) enthält ein `@font-face` für `kolicons` mit relativer URL. Chromium und
+  Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Die KoliBri-Icons
+  erscheinen trotzdem (über das `@font-face` aus `fink.css` im Dokument; Screenshot der Vue-Vorlage in WebKit).
 
 ### B7 · Bundle auf das Minimum optimieren
 
@@ -663,6 +679,15 @@ funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-libra
 | SC, Regel-Ebene + Nesting (rc.8) | 373,7 KB | 41,8 KB | 13,5/14,5 ms | 274/271 ms   | 308/308 ms |
 
 - B6 mit SC: 0 neue Abweichungen in Chromium und Firefox (Ausnahmen weiter nur die zwei KoliBri-Tabellen).
+- Mit B1 Schritt 1 (Theme-Anteil der Fink-Komponenten als `FINK-*`, component-library, 14.12.2026), gemessen am
+  lokalen Build (gzip Stufe 9, Brotli Stufe 11): 379,3 KB min, 42,94 KB gzip, 30,9 KB Brotli. Gegenüber Stufe 1
+  (534 KB / 42,9 KB / 28,8 KB) ist die Datei 29 % kleiner, gzip ist gleich, Brotli 2,1 KB größer.
+- Generator 1.2.0-rc.9: Option `hostScoped`. Den Ausschluss `:not(.sc-<id>-h)` braucht nur ein Host, der selbst die
+  Scope-Klasse trägt (`<Host class>`); der Fink-Build erkennt das an den Quellen: nur `kol-select` und
+  `kol-table-stateful` (deckt sich mit dem SSR-Markup der 119 Proben). Gemessen am lokalen Build (gzip 9, Brotli 11):
+  388,4 → 346,9 KB min (−10,7 %), 43,98 → 41,47 KB gzip, 31,64 → 31,01 KB Brotli. Gegenüber Stufe 1 jetzt 35 % kleiner,
+  gzip 1,4 KB kleiner, Brotli 2,2 KB größer. B6 danach in Chromium, Firefox und WebKit ohne Abweichung (WebKit ohne die
+  bekannten kolicons-404).
 
 ### B8 · Host-Regeln nach der Hydration (später)
 

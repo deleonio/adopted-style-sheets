@@ -52,6 +52,12 @@ export type SsrBundleOptions = {
 	 * for KoliBri in mode `default`); default `sc-<tag>`. Hosts carry `<class>-h`, slot containers `<class>-s`.
 	 */
 	scopeClass?: (tag: string) => string;
+	/**
+	 * Encapsulation `class`: whether the host of a tag carries its own scope class as well. Stencil adds it when the
+	 * component renders `<Host class="…">` (e.g. `kol-select`); rules for the rendered elements then exclude the host with
+	 * `:not(.<class>-h)`. Default: true for every tag (safe); false saves that exclusion.
+	 */
+	hostScoped?: (tag: string) => boolean;
 	/** Layer order; default {@link KOLIBRI_LAYER_ORDER}. Rules outside these layers keep their position at the end. */
 	layerOrder?: readonly string[];
 	/** File name for the source map; default `theme-ssr.css`. */
@@ -188,16 +194,23 @@ const pseudoElementStart = (compound: string): number => {
 };
 
 /** Scope classes of the tags of one rule (Stencil's scoped rendering). */
-export type ScopeClasses = { inner: string[]; host: string[]; slot: string[] };
+export type ScopeClasses = {
+	inner: string[];
+	host: string[];
+	slot: string[];
+	/** Per tag: false if its host never carries the inner class (no `:not(.host)` needed); default true. */
+	hostScoped?: boolean[];
+};
 
 const list = (classes: string[]): string => classes.map((name) => `.${name}`).join(',');
 
 /**
  * Elements a tag renders: Stencil puts the scope class on the host as well when it renders `<Host class="…">`
  * (`<fink-select class="kol-select sc-kol-select-default sc-kol-select-default-h">`), so the host is excluded; in the shadow
- * DOM no inner rule reaches it.
+ * DOM no inner rule reaches it. Tags whose host never carries it (`hostScoped` false) need no exclusion.
  */
-const rendered = (classes: ScopeClasses): string => classes.inner.map((name, index) => `.${name}:not(.${classes.host[index]})`).join(',');
+const rendered = (classes: ScopeClasses): string =>
+	classes.inner.map((name, index) => (classes.hostScoped?.[index] === false ? `.${name}` : `.${name}:not(.${classes.host[index]})`)).join(',');
 
 /**
  * Translates one selector of a shadow root into Stencil's scope classes (encapsulation `class`). Every compound gets
@@ -305,9 +318,15 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 
 	let untranslated = 0;
 	const scopeClass = options.scopeClass ?? ((tag: string) => `sc-${tag}`);
+	const hostScoped = options.hostScoped ?? (() => true);
 	const classed = (body: string, tags: string[]): string => {
 		const names = tags.map(scopeClass);
-		const classes: ScopeClasses = { inner: names, host: names.map((name) => `${name}-h`), slot: names.map((name) => `${name}-s`) };
+		const classes: ScopeClasses = {
+			inner: names,
+			host: names.map((name) => `${name}-h`),
+			slot: names.map((name) => `${name}-s`),
+			hostScoped: tags.map(hostScoped),
+		};
 		const translate = (node: ChildNode, nested: boolean): string => {
 			const copy = node.clone();
 			const fix = (rule: Rule): void => {
