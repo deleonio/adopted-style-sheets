@@ -35,7 +35,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` – umgesetzt | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
 | B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment – umgesetzt  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
 | B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5) – umgesetzt     | B4           | `fink-tabs` 0 Abweichungen                                   |
-| B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI                                       | B3, B4       | CI-Test, 0 Abweichungen                                      |
+| B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI – umgesetzt                           | B3, B4       | CI-Test, 0 Abweichungen                                      |
 | B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren                                                       | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
 | B8      | B    | offen                                            | Host-Regeln des Bundles nach der Hydration                                              | B4           | später (Entscheidung Auftraggeber)                           |
 | K1–K3   | –    | `public-ui/kolibri`                              | Zwischenebene nach KoliBri ziehen (Phase K, Features und Code)                          | B3, B4, B5   | später, wenn die Fink-Umsetzung sich bewährt hat             |
@@ -395,7 +395,11 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
 - Schritt 2 umgesetzt (14.12.2026, PR #42): Regeln für eingebettete Komponenten-Hosts stehen in
   `kol-theme-component` (32 Regeln in 12 Komponenten, erkannt über `class` auf `<fink-*>`/`<kol-*>` im TSX). SPA
   unverändert (Prüfseite, 340 Elemente, 0 Abweichungen); im SSR-Prüfstand 60 → 38 Abweichungen auf dieser Seite (Rest:
-  B6). `layers.test.mjs` meldet solche Regeln in `kol-component`.
+  B6).
+- Korrektur (14.12.2026, Vorgabe Auftraggeber): Theme-Layer gehören nur ins Theme-Paket, Basis- und Komponenten-Layer
+  nur nach `@fink-ui/components`. Die 32 Regeln stehen wieder in `kol-component` der Komponenten und zusätzlich als
+  Theme-Schlüssel `FINK-<TAG>` (12 Schlüssel, `packages/theme-default/src/embedded-hosts.ts`) in `kol-theme-component`.
+  `layers.test.mjs` meldet jetzt jeden `kol-theme-*`-Block im Komponenten-CSS. Ergebnis im Prüfstand unverändert.
 - Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritt 1), `GLOBAL` in Fink-Shadow-Roots
   (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritte 4 und 6.
 
@@ -576,6 +580,31 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 3. In die CI (`.github/workflows/ci.yml`) mit Chromium; Firefox und Safari als zweiter Schritt.
 
 **Abnahme:** 0 Abweichungen oder je Ausnahme ein Eintrag mit Ursache; CI grün.
+
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt, Firefox/Safari offen.
+
+- Test `packages/theme-default/scripts/ssr-fidelity/ssr-fidelity.test.mjs` im `test`-Skript des Theme-Pakets (läuft in
+  der CI im Job `ci` mit Chromium, ca. 6 s). 96 Proben (`samples.mjs`): die HTML-Beispiele des Website-Katalogs, ergänzt
+  um 23 Komponenten mit Pflicht-Props; `fink-tree-item` steckt in `fink-tree`. Vergleich je Probe über den Pfad, Slots
+  mit ihrem Inhalt an ihrer Stelle; A ohne Shadow Root, ohne `<style>`, beide ohne Konsolenfehler.
+- Verlauf: 19 von 96 Proben mit 333 Abweichungen → 2 Proben mit 28. Behoben:
+  - `@fink-ui/hydrate`: Props an eingebettete KoliBri-Komponenten gingen zwischen den Durchläufen verloren
+    (`_hidelabel` statt `_hide-label`, Objekte nur als Property): Icon-Buttons mit sichtbarem Text (−174).
+  - Token-Farben auf dem Server (`resolveColor` ohne CSS-Engine → Schwarz) für status, chip, avatar-group, task-list:
+    Auflösung aus PROPERTIES des Themes (−74).
+  - `kol-link` fest in KoliBris `QuoteFC`: im Hydrate ohne Tag-Transformer; umbenannt auf `fink-link` (−46).
+  - Generator rc.7: projizierte Inhalte (`owner`), `::slotted` nur für eigene Slots (`slotHolder`), Host-Regeln als
+    `:where(:scope)`, damit der äußere Kontext gewinnt wie im Shadow DOM.
+  - Komponenten: `fink-panel` blendete Aktionen und Fußzeile immer aus (auch im Client; `slot:empty` ist bei Slots ohne
+    Fallback immer wahr), ebenso die Brotkrumen von `fink-page-header`; `fink-carousel` zählte die Folien im SSR falsch.
+  - Light DOM: Einrückung von `fink-tree-item` (KoliBri zählt Eltern-Elemente bis zum Baum).
+- Ausnahmen (KoliBri, für K-Liste): `fink-table-stateful` (Datenzeilen erst im Browser; `<div>` der Statusmeldung in
+  `<tbody>`, der HTML-Parser schiebt es vor die Tabelle), `fink-table-stateless` (dasselbe `<div>`).
+- Hydrierung des SSR-HTML im Browser stichprobenartig (panel, image-list, menu, tabs): gleicher Text wie der Client,
+  keine doppelten Knoten, 0 Fehler. Beide Durchläufe zählen IDs ab 1 (z. B. `c-id="1.0.0.0"` zweimal); die zwei
+  Stencil-Laufzeiten stören sich dabei nicht.
+- Bundle mit rc.7: 515,3 KB min / 44,6 KB gzip (vorher 494,6 / 42,2; +20,7 KB min für `:has`-Wurzeln, Besitzer-Klassen
+  und die 12 `FINK-<TAG>`-Schlüssel).
 
 ### B7 · Bundle auf das Minimum optimieren
 
