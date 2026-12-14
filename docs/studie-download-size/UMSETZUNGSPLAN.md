@@ -453,8 +453,7 @@ Laufzeit-Bibliothek nicht wächst; additiv). Aufruf im Build von `@fink-ui/theme
 **Abnahme:** Größe ≈ 534 KB min / 42,9 KB gzip (Stufe 1, Präfix `fink`); Prüfstand der Studie gegen das generierte
 Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs` (bis B5).
 
-**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.6, component-library PR #42):** umgesetzt bis auf `targets` aus
-Browserslist (Schritt 5).
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.6, component-library PR #42):** umgesetzt.
 
 - Einstieg `adopted-style-sheets/ssr-bundle` (`src/ssr-bundle.ts`):
   `createSsrBundle({ sheets, layerOrder, targets, rewriteUrl })` nimmt je Tag die Sheets in Adoptionsreihenfolge und
@@ -477,7 +476,9 @@ Browserslist (Schritt 5).
 - Abnahme mit dem Prüfstand der Studie, nachgebaut mit den aktuellen Paketen (A = Light-DOM-SSR + Bundle, B = Client):
   10 Komponenten 0 Abweichungen (98 Elemente); 18 Komponenten nur `fink-tabs` (B5). Vorher zusätzlich
   `fink-empty-state` → `fink-heading` 16 statt 20 px, behoben mit B1 Schritt 2.
-- Offen: `targets` aus Browserslist; der Prüfstand als CI-Test (B6).
+- `targets` geprüft und verworfen (lightningcss 1.33, Bundle 494,6 KB / 42,2 KB gzip): `defaults` 496,3 / 42,3 KB und
+  schreibt alle 48 `light-dark()` um; `last 2 versions and not dead` 494,0 / 42,1 KB. Kein Gewinn, daher ohne Ziele.
+- Offen: der Prüfstand als CI-Test (B6).
 
 ### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
