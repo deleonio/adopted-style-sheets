@@ -643,6 +643,27 @@ je Schritt protokolliert; heute Stufe 1: 534 KB min, 42,9 KB gzip, 28,8 KB Brotl
 - Hebel 3 (lightningcss mit Browser-Zielen, die `@scope` können): Bundle größer (514,7 statt 512,7 KB min), verworfen.
 - Obergrenze ohne jede doppelte Regel (Preludes nicht mitgezählt): 279,9 KB min / 37,9 KB gzip.
 
+**Stand 14.12.2026, Entscheidung Auftraggeber: vorerst alles mit SC.** `@scope` ist erst „Baseline newly available“
+(Firefox 146, Dezember 2025; „widely available“ etwa Mitte 2028); KoliBri nutzt nur, was übergreifend konsistent
+funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-library#44.
+
+- Generator (1.2.0-rc.8): Kapselung `class` als Standard. Stencils Scope-Klassen in `:where()` je Selektorteil
+  (Spezifität wie im Shadow Root), eigener Host ausgenommen (`<Host class="kol-select">` trägt die Scope-Klasse auch:
+  der „kol-select-Fehler“ der Studie), Host-Regeln als `:where(.sc-<id>-h)`, `::slotted` als Kinder der Slot-Container.
+  Regeln unter ihren Klassen verschachtelt (CSS-Nesting, Baseline widely available seit Juni 2026), sonst stünde die
+  Klassenliste in jedem Selektorteil (ohne Nesting: 1.543,5 KB min). `@scope` bleibt als Option `encapsulation: 'scope'`.
+- Komponenten: `fink-code-block` rendert die Syntax-Tokens als Elemente statt per `innerHTML` (ohne Scope-Klasse
+  sonst ungestylt).
+- Gemessen (Chromium 158, CPU 4×, Median aus 7, zwei Reihen), 119 Proben auf einer Seite:
+
+| Bundle                           | min      | gzip    | Parse        | Style-Recalc | FCP        |
+| -------------------------------- | -------- | ------- | ------------ | ------------ | ---------- |
+| `@scope`, Layer-Blöcke (rc.7)    | 511,6 KB | 44,1 KB | 17,7/19,2 ms | 737/946 ms   | 364/344 ms |
+| `@scope`, Regel-Ebene            | 340,7 KB | 41,5 KB | 15,4/15,9 ms | 517/546 ms   | 316/312 ms |
+| SC, Regel-Ebene + Nesting (rc.8) | 373,7 KB | 41,8 KB | 13,5/14,5 ms | 274/271 ms   | 308/308 ms |
+
+- B6 mit SC: 0 neue Abweichungen in Chromium und Firefox (Ausnahmen weiter nur die zwei KoliBri-Tabellen).
+
 ### B8 · Host-Regeln nach der Hydration (später)
 
 Nach der Hydration stehen die `:scope`-Regeln des Bundles im Dokument und gelten weiter für den Host; Regeln aus dem
