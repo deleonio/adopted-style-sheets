@@ -639,7 +639,7 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 - Ursache „Datenzeilen erst im Browser“ (`kol-table-stateful`): `watchData` berechnet `sortedData` per
   `setTimeout(this.updateSortedData)`; der erste Render (im SSR der einzige) sieht eine leere Liste. Vorschlag für die
   K-Liste: am Ende von `componentWillLoad` zusätzlich `this.sortedData = sortRows(this.data, this.sortData,
-  this.disableSort);` (ohne Ereignis; das spätere `updateSortedData` meldet `sortChange` wie bisher).
+this.disableSort);` (ohne Ereignis; das spätere `updateSortedData` meldet `sortChange` wie bisher).
 - Beide Vorschläge lokal geprüft (14.12.2026, nichts in `public-ui/kolibri`): eingesetzt in den ESM-Build und die
   Collection von `@public-ui/components` 5.0.0-beta.7 sowie in `@public-ui/hydrate` 5.0.0-beta.7, Fink-Komponenten und
   Theme neu gebaut, B6 ohne Ausnahmen (`KNOWN` leer): Chromium, Firefox und WebKit je 0 Abweichungen. Danach Pakete
