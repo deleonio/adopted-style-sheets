@@ -403,8 +403,15 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   Regeln, die zusätzlich dort steht. Prüfstand unverändert, Bundle −2,6 KB min.
 - Schritt 4 geprüft (14.12.2026): Auch `@public-ui/theme-default` hat keine Schlüssel für `kol-avatar`, `kol-icon`,
   `kol-image`, `kol-spin` (46 von 50 KoliBri-Tags); die Komponenten kommen mit ihrem Basis-CSS aus. Kein Handlungsbedarf.
-- Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritt 1), `GLOBAL` in Fink-Shadow-Roots
-  (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritt 6 (folgt aus Schritt 1).
+- Schritt 1 und 6 umgesetzt (14.12.2026, component-library): Farben, Typografie, Rahmen, Radien und Schatten der 47
+  Komponenten (664 von 1.931 Deklarationen) stehen als `FINK-<TAG>` (43 Schlüssel,
+  `packages/theme-default/src/component-themes.ts`) in `kol-theme-component`. Aufgeteilt nach Eigenschafts-Familien: Shorthand und Longhands (z. B.
+  `font`, `font-size`, `line-height`) liegen je Komponente ganz auf einer Seite, so bleibt die Kaskade unter den eigenen
+  Regeln gleich; eigene Custom Properties, `!important` und `@keyframes` bleiben in der Komponente. Client vorher/nachher:
+  119 Proben, 21 Eigenschaften, 0 Abweichungen; SSR-Prüfstand weiter grün (Chromium, Firefox). Größe: Komponenten-CSS
+  25,5 → 18,5 KB gzip (je Komponente), Theme-Chunk +4,1 KB gzip (Budget 34 → 38 KB), SSR-Bundle 374,6 → 379,2 KB min /
+  41,8 → 42,95 KB gzip. Test `layers.test.mjs`: kein Theme-Anteil im Komponenten-CSS.
+- Offen: `GLOBAL` in Fink-Shadow-Roots (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber).
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
