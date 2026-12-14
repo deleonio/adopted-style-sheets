@@ -670,6 +670,9 @@ funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-libra
 | SC, Regel-Ebene + Nesting (rc.8) | 373,7 KB | 41,8 KB | 13,5/14,5 ms | 274/271 ms   | 308/308 ms |
 
 - B6 mit SC: 0 neue Abweichungen in Chromium und Firefox (Ausnahmen weiter nur die zwei KoliBri-Tabellen).
+- Mit B1 Schritt 1 (Theme-Anteil der Fink-Komponenten als `FINK-*`, component-library, 14.12.2026), gemessen am
+  lokalen Build (gzip Stufe 9, Brotli Stufe 11): 379,3 KB min, 42,94 KB gzip, 30,9 KB Brotli. Gegenüber Stufe 1
+  (534 KB / 42,9 KB / 28,8 KB) ist die Datei 29 % kleiner, gzip ist gleich, Brotli 2,1 KB größer.
 
 ### B8 · Host-Regeln nach der Hydration (später)
 
