@@ -33,8 +33,8 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1                    | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` – umgesetzt | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
-| B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment              | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
-| B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5)                 | B4           | `fink-tabs` 0 Abweichungen                                   |
+| B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment – umgesetzt  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
+| B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5) – umgesetzt     | B4           | `fink-tabs` 0 Abweichungen                                   |
 | B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI                                       | B3, B4       | CI-Test, 0 Abweichungen                                      |
 | B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren                                                       | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
 | B8      | B    | offen                                            | Host-Regeln des Bundles nach der Hydration                                              | B4           | später (Entscheidung Auftraggeber)                           |
@@ -509,6 +509,20 @@ Fragment-Modus nicht ausgibt. Entfernen der Style-Tags ist damit nur für ganze 
 **Abnahme:** Fragmente ohne `<style>` und Shadow Root; zwei Fragmente mit gleichen Komponenten auf einer Seite
 hydrieren fehlerfrei; Prüfstand 0 Abweichungen (außer B5); keine Konsolenfehler nach der Hydration.
 
+**Stand 14.12.2026 (component-library PR #42):** umgesetzt.
+
+- `renderToString(html, { lightDom: true })` setzt in beiden Durchläufen `serializeShadowRoot: 'scoped'`, parkt keine
+  Shadow Roots, entfernt KoliBris vorläufiges `visibility: hidden` und alle `<style sty-id>`; `fullDocument: false`
+  rendert Fragmente.
+- Prüfstand (18 Komponenten, A = `lightDom` + Bundle, B = Client): 2 Abweichungen statt 23 (beide Slot-Artefakte im
+  Vergleich), 0 Shadow Roots, 0 `<style>`, 0 Konsolenfehler.
+- Schritt 4 gemessen: Im selben Prozess zählen `s-id` und Herkunfts-IDs (`0.N`) weiter, die Fragmente sind eindeutig.
+  Aus getrennten Prozessen haben sie gleiche IDs; die Hydration legte dann die Tab-Inhalte des ersten Fragments in das
+  zweite (erstes Panel leer, 0 Konsolenfehler). Neue Option `idOffset` verschiebt alle IDs eines Fragments (Host-ID 0
+  bleibt); damit hydrieren beide Fragmente korrekt.
+- Tests in `packages/hydrate/index.test.mjs`: `lightDom` ohne Shadow Root/`<style>` mit Tab-Inhalten im Panel;
+  `idOffset` (alle IDs im Bereich).
+
 ### B5 · Benannte Slots im Light-DOM-SSR
 
 **Repository:** `fink-design-system/component-library` (`@fink-ui/hydrate`); der Fix im KoliBri-Template folgt in K2.
@@ -536,6 +550,15 @@ Konsolenfehler, keine doppelten Knoten. Ohne Nachbearbeitung ist der Inhalt vor 
 
 **Abnahme:** `fink-tabs` 0 Abweichungen im Prüfstand; Test wie `poc/ssr-tabs.mjs` (vorher sichtbar, nach Hydration
 Tab-Wechsel, 0 Konsolenfehler) in der CI.
+
+**Stand 14.12.2026 (component-library PR #42):** Schritte 1–2 umgesetzt, Schritt 3 mit B6.
+
+- `relocateTabPanels` in `@fink-ui/hydrate` (nur mit `lightDom`): Inhalte erkennt es an der `c-id`, die nicht mit der
+  `s-id` des Hosts beginnt; Zuordnung über die Reihenfolge, Inhalte ohne Panel bleiben stehen.
+- Chromium: ohne JS Inhalt 1 sichtbar, Inhalt 2 verborgen; nach Hydration Shadow Root, Inhalte in
+  `tabpanel-slot-0/1`; nach Klick auf Tab 2 umgekehrt; 3 Absätze vorher und nachher (keine Duplikate), 0
+  Konsolenfehler. Im Prüfstand mit 18 Komponenten keine `fink-tabs`-Abweichung mehr.
+- CI: Node-Test mit dem gerenderten HTML; der Browser-Test folgt mit B6.
 
 ### B6 · Treue-Prüfstand für alle 97 Komponenten
 
@@ -605,5 +628,5 @@ Das Dependency-Update von adopted-style-sheets in KoliBri gehört nicht hierher,
 | Prüfstand vergleicht per Index                     | falsche Abweichungen bei unterschiedlicher Knotenzahl | B6: je Komponente und mit stabiler Zuordnung                             |
 | Zwei Kopien von adopted-style-sheets auf `window`  | KoliBris Kopie liest Daten der Fink-Kopie falsch      | A3 Schritt 0: `THEMES` bleibt String, Kompatibilitätstest                |
 | Paketschnitt ist ein Breaking Change               | Apps auf Fink 0.1.x müssen das Theme registrieren     | P0: Einzeiler-Einstieg `/auto`, Migrationshinweis                        |
-| Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: prüfen, sonst ID-Präfix je Fragment                        |
+| Doppelte `s-id` bei mehreren SSR-Fragmenten        | Hydration ordnet Knoten falsch zu                     | B4 Schritt 4: bestätigt, behoben mit `idOffset` je Fragment             |
 | Basis-CSS-Extraktion aus dem ESM-Build             | bricht bei Stencil-Änderungen                         | B3 Schritt 1: aus Quellen/`dist/collection` lesen                        |
