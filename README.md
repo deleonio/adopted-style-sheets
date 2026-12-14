@@ -143,6 +143,14 @@ const { code, map, stats } = createSsrBundle({
 The bundle starts with the layer order statement (default: KoliBri's layers) and ends a component's scope at the
 content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both marked by Stencil's SSR.
 
+Host rules become `:where(:scope)`: as in the shadow DOM, a rule of the outer context on a nested host wins over the
+host's own `:host` rules in the same layer. Two options use the classes of Stencil's scoped rendering:
+
+- `owner: (tag) => 'sc-' + tag` keeps content that a component projects into a nested host (e.g. a panel into a card) in
+  the component's scope.
+- `slotHolder: (tag) => 'sc-' + tag + '-s'` limits `::slotted` to content slotted into the host itself, not into a
+  nested host.
+
 ### Feature Flags
 
 Applications can opt in/out of optional component behaviors at registration time.
