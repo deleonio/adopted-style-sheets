@@ -663,7 +663,8 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
    mehreren Hosts als eine Regel mit `@scope (:is(host-a, host-b, …))` ausgeben – z. B. `.kol-button`-Teile, die in
    4.269 Selektoren fremder Komponenten vorkommen. Reihenfolge-Abhängigkeiten wie unter 1 beachten.
 3. lightningcss mit Browser-Zielen (kann Syntax kürzen) und ohne unnötige Vendor-Präfixe.
-4. Optional: Teilmenge je Projekt (wie A5) auch für das SSR-Bundle.
+4. Optional: Teilmenge je Projekt (wie A5) auch für das SSR-Bundle. Zurückgestellt (Entscheidung Auftraggeber,
+   14.12.2026).
 
 **Abnahme:** Größe (min, gzip, Brotli) und Browser-Kosten (`poc/ssr-perf.mjs`: Parse, Style-Recalc, erstes Bild)
 je Schritt protokolliert; heute Stufe 1: 534 KB min, 42,9 KB gzip, 28,8 KB Brotli, 37 ms Parse, 69 ms Recalc
