@@ -22,23 +22,23 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
   `serializeShadowRoot`.
 - Die Zwischenebene wandert später nach KoliBri (Phase K), wenn die Fink-Umsetzung sich bewährt hat.
 
-| Session | Spur | Repository                                       | Ziel                                                                        | hängt ab von | Messbares Ergebnis                                           |
-| ------- | ---- | ------------------------------------------------ | --------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
-| P0      | A+B  | `fink-design-system/component-library` + Website | Paketschnitt: Bibliothek ohne Theme, Theme privat im Website-Repo (E3, E6)  | –            | kein Zyklus, App registriert das Theme, Snapshots gleich     |
-| A1      | A    | `fink-design-system/component-library`           | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL) – umgesetzt                 | P0           | GLOBAL 25,3 → 6,3 KB gzip                                    |
-| A2      | A    | `fink-design-system/component-library`           | Fragment-Dedup im Theme-Build – umgesetzt                                   | A1           | `dist/index.mjs` 44,2 → 22,0 KB gzip                         |
-| A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`   | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
-| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen    | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
-| A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1        | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
-| B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                         | P0           | Reihenfolge im Browser korrekt                               |
-| B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
-| B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
-| B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5)     | B4           | `fink-tabs` 0 Abweichungen                                   |
-| B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI                           | B3, B4       | CI-Test, 0 Abweichungen                                      |
-| B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren                                           | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
-| B8      | B    | offen                                            | Host-Regeln des Bundles nach der Hydration                                  | B4           | später (Entscheidung Auftraggeber)                           |
-| K1–K3   | –    | `public-ui/kolibri`                              | Zwischenebene nach KoliBri ziehen (Phase K, Features und Code)              | B3, B4, B5   | später, wenn die Fink-Umsetzung sich bewährt hat             |
+| Session | Spur | Repository                                       | Ziel                                                                                    | hängt ab von | Messbares Ergebnis                                           |
+| ------- | ---- | ------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------ |
+| P0      | A+B  | `fink-design-system/component-library` + Website | Paketschnitt: Bibliothek ohne Theme, Theme privat im Website-Repo (E3, E6)              | –            | kein Zyklus, App registriert das Theme, Snapshots gleich     |
+| A1      | A    | `fink-design-system/component-library`           | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL) – umgesetzt                             | P0           | GLOBAL 25,3 → 6,3 KB gzip                                    |
+| A2      | A    | `fink-design-system/component-library`           | Fragment-Dedup im Theme-Build – umgesetzt                                               | A1           | `dist/index.mjs` 44,2 → 22,0 KB gzip                         |
+| A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`               | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
+| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen                | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
+| A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                            | A4           | 5,4–18,1 KB gzip je Szenario                                 |
+| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1                    | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
+| B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
+| B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` – umgesetzt | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
+| B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment              | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
+| B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5)                 | B4           | `fink-tabs` 0 Abweichungen                                   |
+| B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI                                       | B3, B4       | CI-Test, 0 Abweichungen                                      |
+| B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren                                                       | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
+| B8      | B    | offen                                            | Host-Regeln des Bundles nach der Hydration                                              | B4           | später (Entscheidung Auftraggeber)                           |
+| K1–K3   | –    | `public-ui/kolibri`                              | Zwischenebene nach KoliBri ziehen (Phase K, Features und Code)                          | B3, B4, B5   | später, wenn die Fink-Umsetzung sich bewährt hat             |
 
 Seit Revision 2 von P0 (13.12.2026) liegt das Theme-Paket `@fink-ui/theme-default` wieder in
 `fink-design-system/component-library` (`packages/theme-default`, veröffentlicht ab 0.4.0). Sessions, die das Theme
@@ -392,7 +392,11 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   React-Vorlage: 0 Abweichungen in 894 berechneten Styles (48 `fink-*`-Hosts, hell und dunkel, 30 Eigenschaften).
 - `packages/components/scripts/layers.test.mjs` meldet ungelayerte Regeln und eine fehlende Reihenfolge (schlägt ohne
   die Änderung fehl).
-- Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritte 1–2), `GLOBAL` in Fink-Shadow-Roots
+- Schritt 2 umgesetzt (14.12.2026, PR #42): Regeln für eingebettete Komponenten-Hosts stehen in
+  `kol-theme-component` (32 Regeln in 12 Komponenten, erkannt über `class` auf `<fink-*>`/`<kol-*>` im TSX). SPA
+  unverändert (Prüfseite, 340 Elemente, 0 Abweichungen); im SSR-Prüfstand 60 → 38 Abweichungen auf dieser Seite (Rest:
+  B6). `layers.test.mjs` meldet solche Regeln in `kol-component`.
+- Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritt 1), `GLOBAL` in Fink-Shadow-Roots
   (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritte 4 und 6.
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
@@ -449,8 +453,8 @@ Laufzeit-Bibliothek nicht wächst; additiv). Aufruf im Build von `@fink-ui/theme
 **Abnahme:** Größe ≈ 534 KB min / 42,9 KB gzip (Stufe 1, Präfix `fink`); Prüfstand der Studie gegen das generierte
 Bundle: 10-Komponenten-Seite 0 Abweichungen, 18-Komponenten-Seite nur `kol-tabs` (bis B5).
 
-**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.5):** Generator umgesetzt (Schritt 2, Teile von 3 und 5); Aufruf im
-Theme-Build folgt.
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.6, component-library PR #42):** umgesetzt bis auf `targets` aus
+Browserslist (Schritt 5).
 
 - Einstieg `adopted-style-sheets/ssr-bundle` (`src/ssr-bundle.ts`):
   `createSsrBundle({ sheets, layerOrder, targets, rewriteUrl })` nimmt je Tag die Sheets in Adoptionsreihenfolge und
@@ -464,6 +468,16 @@ Theme-Build folgt.
   Blöcke aller Tags privat. Jetzt werden die Listen je Layer zusammengeführt; ein Zyklus kostet nur eine Kopie des
   kleinsten wartenden Blocks. Eingaben der Studie: 547.151 → 453.847 B (−17 %), Kopien 147 → 1. Aktuelles Fink-Theme
   (0.4.0, 97 Tags): 821,9 → 493,8 KB min, 54,3 → 41,8 KB gzip, Kopien 315 → 9.
+- Theme-Build (`packages/theme-default/scripts/build-ssr.mjs`): liest KoliBri aus `@public-ui/components`
+  (`dist/collection`, 50 Tags, als `fink-*`) und Fink aus den Quellen (`dist/docs.json` + `styleUrl`, 47 Tags), dazu die
+  Theme-Map von `FINK`. Ausgabe `dist/theme-ssr.min.css` (+ `.map`) 494,6 KB min / 42,2 KB gzip und
+  `dist/theme-ssr-fontawesome.min.css` 86,2 KB min / 18,9 KB gzip; Asset-URLs (`kolicons`) zeigen auf
+  `../assets/icon-fonts/` (vorher 404). Generator als Build-Alias `adopted-style-sheets-ssr`, damit KoliBris exakter
+  Peer auf rc.3 unberührt bleibt.
+- Abnahme mit dem Prüfstand der Studie, nachgebaut mit den aktuellen Paketen (A = Light-DOM-SSR + Bundle, B = Client):
+  10 Komponenten 0 Abweichungen (98 Elemente); 18 Komponenten nur `fink-tabs` (B5). Vorher zusätzlich
+  `fink-empty-state` → `fink-heading` 16 statt 20 px, behoben mit B1 Schritt 2.
+- Offen: `targets` aus Browserslist; der Prüfstand als CI-Test (B6).
 
 ### B4 · Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment
 
