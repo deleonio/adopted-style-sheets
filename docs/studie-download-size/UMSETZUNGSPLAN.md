@@ -687,7 +687,9 @@ funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-libra
   `kol-table-stateful` (deckt sich mit dem SSR-Markup der 119 Proben). Gemessen am lokalen Build (gzip 9, Brotli 11):
   388,4 → 346,9 KB min (−10,7 %), 43,98 → 41,47 KB gzip, 31,64 → 31,01 KB Brotli. Gegenüber Stufe 1 jetzt 35 % kleiner,
   gzip 1,4 KB kleiner, Brotli 2,2 KB größer. B6 danach in Chromium, Firefox und WebKit ohne Abweichung (WebKit ohne die
-  bekannten kolicons-404).
+  bekannten kolicons-404). Browser-Kosten (119 Proben, Chromium 158, CPU 4×, Median aus 7, zwei Reihen): Parse
+  13,4/14,5 → 12,1/12,4 ms, Style-Recalc 272/274 → 261/248 ms, FCP 300/308 → 288/280 ms. Umgesetzt in
+  fink-design-system/component-library#50.
 
 ### B8 · Host-Regeln nach der Hydration (später)
 
