@@ -126,9 +126,8 @@ one warning per theme name instead of rendering silently unstyled.
 ### SSR bundle (build time)
 
 For server-side rendering without shadow DOM, `adopted-style-sheets/ssr-bundle` turns the style sheets that each shadow
-root adopts into one global style sheet. Every component keeps its rules under its own tag (`@scope`), `:host` becomes
-`:scope`, `::slotted(X)` becomes `:is(X)[s-sn]`, and identical layer blocks of several components are emitted once. The
-entry runs in Node only and needs the optional peers `postcss` and `lightningcss`; the runtime library does not change.
+root adopts into one global style sheet; identical rules of several components are emitted once. The entry runs in Node
+only and needs the optional peers `postcss` and `lightningcss`; the runtime library does not change.
 
 ```ts
 import { createSsrBundle } from 'adopted-style-sheets/ssr-bundle';
@@ -136,20 +135,28 @@ import { createSsrBundle } from 'adopted-style-sheets/ssr-bundle';
 const { code, map, stats } = createSsrBundle({
 	// Per tag: the sheets in adoption order (component style, PROPERTIES, GLOBAL, tag style).
 	sheets: [{ tag: 'my-button', css: [componentCss, theme.PROPERTIES, theme.GLOBAL, theme['MY-BUTTON']] }],
+	// Stencil's scope class of the tag as it renders in scoped mode (KoliBri: `sc-kol-<name>-default`).
+	scopeClass: (tag) => `sc-${tag}`,
 	rewriteUrl: (url) => url.replace(/^\.\.\/assets\//, './assets/'),
 });
 ```
 
-The bundle starts with the layer order statement (default: KoliBri's layers) and ends a component's scope at the
-content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both marked by Stencil's SSR.
+The bundle starts with the layer order statement (default: KoliBri's layers).
 
-Host rules become `:where(:scope)`: as in the shadow DOM, a rule of the outer context on a nested host wins over the
-host's own `:host` rules in the same layer. Two options use the classes of Stencil's scoped rendering:
+**Encapsulation `class` (default, every browser):** the classes of Stencil's scoped rendering (`sc-<id>` on everything a
+component renders, `-h` on the host, `-s` on slot containers). Every compound of a selector gets the component's class in
+`:where()`, so the specificity stays as in the shadow root; the host is excluded (Stencil also puts the class on a host
+rendered with `<Host class="…">`). `:host` becomes `.sc-<id>-h`, as the subject `:where(.sc-<id>-h)`: as in the shadow
+DOM, a rule of the outer context on a nested host wins over the host's own `:host` rules. `::slotted(X)` matches the
+children of the slot containers that the component did not render itself. Rules are nested under their classes (CSS
+nesting, Baseline widely available), so a list of classes stands once per run of rules. Content inserted with
+`innerHTML` carries no scope class and is not styled: render it as elements.
 
-- `owner: (tag) => 'sc-' + tag` keeps content that a component projects into a nested host (e.g. a panel into a card) in
-  the component's scope.
-- `slotHolder: (tag) => 'sc-' + tag + '-s'` limits `::slotted` to content slotted into the host itself, not into a
-  nested host.
+**Encapsulation `scope` (CSS `@scope`, opt-in):** every component keeps its rules under its own tag, `:host` becomes
+`:scope` (host rules `:where(:scope)`), `::slotted(X)` becomes `:is(X)[s-sn]`; the scope ends at the content of nested
+hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`). `owner: (tag) => 'sc-' + tag` keeps content that a
+component projects into a nested host in its scope; `slotHolder: (tag) => 'sc-' + tag + '-s'` limits `::slotted` to
+content slotted into the host itself. Browsers without `@scope` ignore these rules.
 
 ### Feature Flags
 

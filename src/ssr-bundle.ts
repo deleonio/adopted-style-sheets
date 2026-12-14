@@ -2,15 +2,22 @@
  * SSR bundle generator (entry `adopted-style-sheets/ssr-bundle`, build time only).
  *
  * Turns the style sheets that a theme adopts into each shadow root into ONE global style sheet for server-side
- * rendering without shadow DOM ("tag scope"): every component keeps its rules under its own tag via `@scope`.
+ * rendering without shadow DOM. Two encapsulations:
  *
+ * `class` (default, every browser): Stencil's scope classes as in its scoped rendering. Every compound of a selector
+ * gets `:where(.sc-<id>)`, `:host` becomes `.sc-<id>-h`, `::slotted(X)` the children of `.sc-<id>-s`. `:where` keeps the
+ * specificity of the shadow root; host subjects become `:where(.sc-<id>-h)`, so the outer context wins as in the
+ * shadow DOM.
+ *
+ * `scope` (CSS `@scope`, "tag scope"): every component keeps its rules under its own tag.
  * - `:host` → `:scope`, `:host(X)` → `:scope:is(X)`; `::slotted(X)` → `:is(X)[s-sn]` in a scope of its own.
  * - The scope ends at the content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both
  *   marked by Stencil's SSR. The parent still styles a nested host itself, as it does in its shadow tree.
  * - With `owner`, content that a component projects into a nested host (Stencil marks it `[s-sn]` with the class of its
  *   owner, e.g. `sc-fink-panel`) stays in the component's scope: the slot container becomes a scope root as well.
- * - Identical layer blocks of several components are emitted once with `@scope (:is(tag-a, tag-b))`; the order of
- *   the blocks per tag is kept (lists merged per layer; an order cycle costs one extra copy of the smallest waiting block).
+ * - Identical rules (same layer, same text) of several components are emitted once with `@scope (:is(tag-a, tag-b))`,
+ *   also when their sheets differ otherwise; the order of the rules per tag is kept (lists merged per layer; an order
+ *   cycle costs one extra copy of the smallest waiting rule). Rules in a row for the same tags share one `@scope`.
  * - `@font-face` and `@keyframes` are hoisted; the layer order statement leads the bundle.
  *
  * postcss and lightningcss are optional peer dependencies: the runtime library does not grow.
@@ -38,6 +45,13 @@ export type SsrSheet = {
 
 export type SsrBundleOptions = {
 	sheets: SsrSheet[];
+	/** `class` (default): Stencil's scope classes, works in every browser. `scope`: CSS `@scope`. */
+	encapsulation?: 'class' | 'scope';
+	/**
+	 * Encapsulation `class`: Stencil's scope class of a tag as it renders (e.g. `sc-fink-panel`, `sc-kol-button-default`
+	 * for KoliBri in mode `default`); default `sc-<tag>`. Hosts carry `<class>-h`, slot containers `<class>-s`.
+	 */
+	scopeClass?: (tag: string) => string;
 	/** Layer order; default {@link KOLIBRI_LAYER_ORDER}. Rules outside these layers keep their position at the end. */
 	layerOrder?: readonly string[];
 	/** File name for the source map; default `theme-ssr.css`. */
@@ -46,28 +60,28 @@ export type SsrBundleOptions = {
 	targets?: Targets;
 	/** Rewrites every `url(…)` (e.g. icon fonts relative to the bundle). */
 	rewriteUrl?: (url: string) => string;
-	/** Scope limit for ordinary rules; default `[s-id] > *,[s-sn]`. */
+	/** Encapsulation `scope`: scope limit for ordinary rules; default `[s-id] > *,[s-sn]`. */
 	limit?: string;
-	/** Scope limit for `::slotted` rules; default `[s-id] > *`. */
+	/** Encapsulation `scope`: scope limit for `::slotted` rules; default `[s-id] > *`. */
 	slotLimit?: string;
 	/**
-	 * Class that Stencil's scoped rendering puts on every element a tag renders (e.g. `sc-fink-panel`), or undefined.
+	 * Encapsulation `scope`: class that Stencil's scoped rendering puts on every element a tag renders (e.g. `sc-fink-panel`), or undefined.
 	 * Blocks of such tags also style content the tag projects into nested hosts; `limit` then does not apply to them.
 	 */
 	owner?: (tag: string) => string | undefined;
 	/**
-	 * Class of the elements that hold a tag's slots in Stencil's scoped rendering (e.g. `sc-fink-panel-s`). When every tag
+	 * Encapsulation `scope`: class of the elements that hold a tag's slots in Stencil's scoped rendering (e.g. `sc-fink-panel-s`). When every tag
 	 * of a block has one, `::slotted(X)` matches only content slotted into that host, not slot content of nested hosts.
 	 */
 	slotHolder?: (tag: string) => string | undefined;
 };
 
 export type SsrBundleStats = {
-	/** Distinct layer blocks. */
+	/** Distinct rules (top-level nodes of a layer, per layer). */
 	blocks: number;
-	/** Extra copies of blocks because of order cycles. */
+	/** Extra copies of rules because of order cycles. */
 	privatized: number;
-	/** `@scope` rules in the bundle. */
+	/** `@scope` rules in the bundle (0 with encapsulation `class`). */
 	scopeRules: number;
 	/** Selectors with `:host` or `::slotted` that could not be translated (should be 0). */
 	untranslated: number;
@@ -135,6 +149,93 @@ export function toScopeSelector(selector: string, slotParent?: string): { select
 	return { selector: result, slotted };
 }
 
+/** Splits a selector into compounds and the combinators between them (top level only). */
+const splitCompounds = (selector: string): { compounds: string[]; combinators: string[] } => {
+	const compounds: string[] = [];
+	const combinators: string[] = [];
+	let depth = 0;
+	let current = '';
+	let combinator = '';
+	for (const char of selector.trim()) {
+		if (depth === 0 && /[\s>+~]/.test(char)) {
+			combinator += char;
+			continue;
+		}
+		if (combinator) {
+			compounds.push(current);
+			combinators.push(combinator.trim() ? ` ${combinator.trim()} ` : ' ');
+			current = '';
+			combinator = '';
+		}
+		if (char === '(' || char === '[') depth++;
+		else if (char === ')' || char === ']') depth--;
+		current += char;
+	}
+	compounds.push(current);
+	return { compounds, combinators };
+};
+
+/** Index of the first top-level pseudo-element (`::x`, legacy `:before` …) of a compound, or its length. */
+const pseudoElementStart = (compound: string): number => {
+	let depth = 0;
+	for (let i = 0; i < compound.length; i++) {
+		const char = compound[i];
+		if (char === '(' || char === '[') depth++;
+		else if (char === ')' || char === ']') depth--;
+		else if (depth === 0 && char === ':' && (compound[i + 1] === ':' || /^:(before|after|first-line|first-letter)(?![-\w])/.test(compound.slice(i)))) return i;
+	}
+	return compound.length;
+};
+
+/** Scope classes of the tags of one rule (Stencil's scoped rendering). */
+export type ScopeClasses = { inner: string[]; host: string[]; slot: string[] };
+
+const list = (classes: string[]): string => classes.map((name) => `.${name}`).join(',');
+
+/**
+ * Elements a tag renders: Stencil puts the scope class on the host as well when it renders `<Host class="…">`
+ * (`<fink-select class="kol-select sc-kol-select-default sc-kol-select-default-h">`), so the host is excluded; in the shadow
+ * DOM no inner rule reaches it.
+ */
+const rendered = (classes: ScopeClasses): string => classes.inner.map((name, index) => `.${name}:not(.${classes.host[index]})`).join(',');
+
+/**
+ * Translates one selector of a shadow root into Stencil's scope classes (encapsulation `class`). Every compound gets
+ * `:where(.inner)` (same specificity as in the shadow root); `:host` becomes `.host`, as the subject `:where(.host)`, so
+ * rules of the outer context win as in the shadow DOM; `::slotted(X)` matches the children of the slot containers
+ * (`.slot`, or the host) that the component did not render itself.
+ */
+export function toClassSelector(selector: string, classes: ScopeClasses, nested = false): { selector: string; slotted: boolean } {
+	const { compounds, combinators } = splitCompounds(selector);
+	// Nested under `:where(<inner classes>)`, `&` stands for the inner classes (specificity 0 as well).
+	const inner = nested ? '&' : `:where(${rendered(classes)})`;
+	const own = nested ? '&' : list(classes.inner);
+	const parts: string[] = [];
+	for (const [index, compound] of compounds.entries()) {
+		const subject = index === compounds.length - 1;
+		const slot = compound.match(new RegExp(`::slotted\\(${PAREN}\\)(.*)$`));
+		if (slot) {
+			// The slot is the slot container (or the host); what came before is its context: the container itself or an
+			// ancestor (`.kol-card__content ::slotted(p)` with the container `.kol-card__content`).
+			const context = parts.join('').replace(/\s*[>+~]?\s*$/, '');
+			const holder = `:where(${list([...classes.slot, ...classes.host])})`;
+			const element = `:is(${slot[1]}):where(:not(${own}))${slot[2]}`;
+			const head = context ? `:is(${context},${context} *)` : '';
+			return { selector: `${head}${holder} > ${element}`, slotted: true };
+		}
+		let out: string;
+		if (/:host(?![-\w])/.test(compound)) {
+			const host = subject ? `:where(${list(classes.host)})` : classes.host.length === 1 ? `.${classes.host[0]}` : `:is(${list(classes.host)})`;
+			out = compound.replace(REGEX_HOST_FN, `${host}:is($1)`).replace(REGEX_HOST, host);
+		} else {
+			const at = pseudoElementStart(compound);
+			out = compound.slice(0, at) + inner + compound.slice(at);
+		}
+		parts.push(out + (subject ? '' : combinators[index]));
+	}
+	return { selector: parts.join(''), slotted: false };
+}
+
 const isKeyframes = (node: ChildNode): boolean => node.type === 'atrule' && /^(-webkit-)?keyframes$/.test(node.name);
 
 /**
@@ -189,12 +290,13 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 		for (const node of root.nodes) {
 			if (node.type === 'atrule' && node.name === 'layer') {
 				// Order statements (`@layer a, b;`) carry no rules; the bundle leads with its own.
-				if (node.nodes) addBlock(tag, node.params, node.nodes.map(String).join(''));
+				// Rule by rule: identical rules of several components are shared even when their sheets differ.
+				if (node.nodes) for (const child of node.nodes) addBlock(tag, node.params, child.toString());
 			} else {
 				loose.push(node.toString());
 			}
 		}
-		if (loose.length > 0) addBlock(tag, UNLAYERED, loose.join(''));
+		for (const rule of loose) addBlock(tag, UNLAYERED, rule);
 	};
 
 	for (const sheet of options.sheets) {
@@ -202,6 +304,45 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 	}
 
 	let untranslated = 0;
+	const scopeClass = options.scopeClass ?? ((tag: string) => `sc-${tag}`);
+	const classed = (body: string, tags: string[]): string => {
+		const names = tags.map(scopeClass);
+		const classes: ScopeClasses = { inner: names, host: names.map((name) => `${name}-h`), slot: names.map((name) => `${name}-s`) };
+		const translate = (node: ChildNode, nested: boolean): string => {
+			const copy = node.clone();
+			const fix = (rule: Rule): void => {
+				rule.selector = rule.selectors.map((selector) => toClassSelector(selector, classes, nested).selector).join(',');
+			};
+			if (copy.type === 'rule') fix(copy);
+			if ('walkRules' in copy) copy.walkRules(fix);
+			return copy.toString();
+		};
+		// Rules whose every selector refers to the inner classes are nested under `:where(<rendered>)`, so the
+		// list stands once per run instead of in every compound (CSS nesting; a selector without `&` would become a
+		// descendant of the list, those stay flat with the list written out).
+		let out = '';
+		let run = '';
+		for (const node of postcss.parse(body).nodes) {
+			const nested = translate(node, true);
+			const selectors: string[] = [];
+			if (nested) {
+				const check = postcss.parse(nested);
+				check.walkRules((rule) => {
+					selectors.push(...rule.selectors);
+				});
+			}
+			if (nested && selectors.length > 0 && selectors.every((selector) => selector.includes('&'))) {
+				run += nested;
+			} else {
+				if (run) out += `:where(${rendered(classes)}){${run}}`;
+				run = '';
+				out += translate(node, false);
+			}
+		}
+		if (run) out += `:where(${rendered(classes)}){${run}}`;
+		if (/:host|::slotted/.test(out)) untranslated++;
+		return out;
+	};
 	const scoped = (body: string, tags: string[]): string => {
 		const inner = postcss.root();
 		const slot = postcss.root();
@@ -242,10 +383,10 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 	const layers = [...layerOrder, ...[...usedLayers].filter((layer) => layer !== UNLAYERED && !layerOrder.includes(layer)), UNLAYERED];
 	let css = `${orderStatement}\n${[...hoisted].join('\n')}\n`;
 	for (const layer of layers) {
-		// Per tag: its blocks of this layer in order (repeats in a row merged). All lists are merged into one order. A block
-		// is emitted once for every tag whose next block it is, as soon as no other tag still needs it later. Emitting a
-		// block for a subset of its tags is always correct (each tag keeps its own order), so an order cycle costs only
-		// a copy: the smallest waiting block is emitted for the tags at it now and again later for the others.
+		// Per tag: its rules of this layer in order (repeats in a row merged). All lists are merged into one order. A rule
+		// is emitted once for every tag whose next rule it is, as soon as no other tag still needs it later. Emitting a
+		// rule for a subset of its tags is always correct (each tag keeps its own order), so an order cycle costs only
+		// a copy: the smallest waiting rule is emitted for the tags at it now and again later for the others.
 		const lists = new Map<string, string[]>();
 		for (const [tag, tagKeys] of sequence) {
 			const list = tagKeys.filter((key, i) => blocks.get(key)?.layer === layer && key !== tagKeys[i - 1]);
@@ -253,27 +394,40 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 		}
 		if (lists.size === 0) continue;
 		const position = new Map([...lists.keys()].map((tag) => [tag, 0]));
+		// Occurrences not yet emitted: a head is ready when no tag needs it again later.
+		const remaining = new Map<string, number>();
+		for (const list of lists.values()) for (const key of list) remaining.set(key, (remaining.get(key) ?? 0) + 1);
 		const emittedKeys = new Set<string>();
-		let body = '';
+		const groups: { tags: string[]; id: string; bodies: string[] }[] = [];
 		while (position.size > 0) {
 			const heads = new Map<string, string[]>();
 			for (const [tag, index] of position) {
 				const head = (lists.get(tag) as string[])[index];
 				heads.set(head, [...(heads.get(head) ?? []), tag]);
 			}
-			const ready = [...heads.keys()].find((key) => ![...position].some(([tag, index]) => (lists.get(tag) as string[]).indexOf(key, index + 1) > 0));
+			const ready = [...heads].filter(([key, tags]) => remaining.get(key) === tags.length);
+			const last = groups[groups.length - 1]?.id;
+			// Prefer a rule for the same tags as the previous one: it joins that `@scope`.
+			const pick = ready.find(([, tags]) => [...tags].sort().join(',') === last) ?? ready[0];
 			const key =
-				ready ?? [...heads.keys()].reduce((best, next) => ((blocks.get(next) as Block).body.length < (blocks.get(best) as Block).body.length ? next : best));
+				pick?.[0] ??
+				[...heads.keys()].reduce((best, next) => ((blocks.get(next) as Block).body.length < (blocks.get(best) as Block).body.length ? next : best));
 			if (emittedKeys.has(key)) privatized++;
 			emittedKeys.add(key);
 			const tags = heads.get(key) as string[];
-			body += scoped((blocks.get(key) as Block).body, tags);
+			const id = [...tags].sort().join(',');
+			const rule = (blocks.get(key) as Block).body;
+			if (id === last) groups[groups.length - 1].bodies.push(rule);
+			else groups.push({ tags, id, bodies: [rule] });
+			remaining.set(key, (remaining.get(key) as number) - tags.length);
 			for (const tag of tags) {
 				const next = (position.get(tag) as number) + 1;
 				if (next >= (lists.get(tag) as string[]).length) position.delete(tag);
 				else position.set(tag, next);
 			}
 		}
+		const wrap = options.encapsulation === 'scope' ? scoped : classed;
+		const body = groups.map((group) => wrap(group.bodies.join(''), group.tags)).join('');
 		css += layer === UNLAYERED ? `${body}\n` : `@layer ${layer}{${body}}\n`;
 	}
 
