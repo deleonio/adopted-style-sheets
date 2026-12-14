@@ -123,6 +123,26 @@ an older version lacks. A theme registered through one copy therefore styles the
 1.2.0-rc.4 still create their own store. If a component is styled with a theme that is not registered, the library logs
 one warning per theme name instead of rendering silently unstyled.
 
+### SSR bundle (build time)
+
+For server-side rendering without shadow DOM, `adopted-style-sheets/ssr-bundle` turns the style sheets that each shadow
+root adopts into one global style sheet. Every component keeps its rules under its own tag (`@scope`), `:host` becomes
+`:scope`, `::slotted(X)` becomes `:is(X)[s-sn]`, and identical layer blocks of several components are emitted once. The
+entry runs in Node only and needs the optional peers `postcss` and `lightningcss`; the runtime library does not change.
+
+```ts
+import { createSsrBundle } from 'adopted-style-sheets/ssr-bundle';
+
+const { code, map, stats } = createSsrBundle({
+	// Per tag: the sheets in adoption order (component style, PROPERTIES, GLOBAL, tag style).
+	sheets: [{ tag: 'my-button', css: [componentCss, theme.PROPERTIES, theme.GLOBAL, theme['MY-BUTTON']] }],
+	rewriteUrl: (url) => url.replace(/^\.\.\/assets\//, './assets/'),
+});
+```
+
+The bundle starts with the layer order statement (default: KoliBri's layers) and ends a component's scope at the
+content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both marked by Stencil's SSR.
+
 ### Feature Flags
 
 Applications can opt in/out of optional component behaviors at registration time.
