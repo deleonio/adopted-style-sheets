@@ -682,6 +682,12 @@ funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-libra
 - Mit B1 Schritt 1 (Theme-Anteil der Fink-Komponenten als `FINK-*`, component-library, 14.12.2026), gemessen am
   lokalen Build (gzip Stufe 9, Brotli Stufe 11): 379,3 KB min, 42,94 KB gzip, 30,9 KB Brotli. Gegenüber Stufe 1
   (534 KB / 42,9 KB / 28,8 KB) ist die Datei 29 % kleiner, gzip ist gleich, Brotli 2,1 KB größer.
+- Generator 1.2.0-rc.9: Option `hostScoped`. Den Ausschluss `:not(.sc-<id>-h)` braucht nur ein Host, der selbst die
+  Scope-Klasse trägt (`<Host class>`); der Fink-Build erkennt das an den Quellen: nur `kol-select` und
+  `kol-table-stateful` (deckt sich mit dem SSR-Markup der 119 Proben). Gemessen am lokalen Build (gzip 9, Brotli 11):
+  388,4 → 346,9 KB min (−10,7 %), 43,98 → 41,47 KB gzip, 31,64 → 31,01 KB Brotli. Gegenüber Stufe 1 jetzt 35 % kleiner,
+  gzip 1,4 KB kleiner, Brotli 2,2 KB größer. B6 danach in Chromium, Firefox und WebKit ohne Abweichung (WebKit ohne die
+  bekannten kolicons-404).
 
 ### B8 · Host-Regeln nach der Hydration (später)
 
