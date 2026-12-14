@@ -646,6 +646,10 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
   Theme neu gebaut, B6 ohne Ausnahmen (`KNOWN` leer): Chromium, Firefox und WebKit je 0 Abweichungen. Danach Pakete
   wiederhergestellt. Offen für den KoliBri-PR: Der Loader deckt jetzt die ganze Tabelle samt Kopf ab statt nur
   `<tbody>` (sichtbare Änderung im Ladezustand); die Snapshots von KoliBri ändern sich.
+- Entscheidung Auftraggeber (14.12.2026): beide Tabellen-Fixes als pnpm-Patch in Fink, bis KoliBri sie enthält
+  (fink-design-system/component-library#53, Release 0.5.3). Patches für `@public-ui/components` (ESM-Build und
+  Collection) und `@public-ui/hydrate`; `@fink-ui/hydrate` liefert den gepatchten KoliBri-Hydrate-Build mit, weil ein
+  pnpm-Patch nur im Workspace wirkt. B6 seitdem ohne Ausnahmen (`KNOWN` leer) in Chromium, Firefox und WebKit.
 
 ### B7 · Bundle auf das Minimum optimieren
 
