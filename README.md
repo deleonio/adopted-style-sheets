@@ -127,7 +127,7 @@ one warning per theme name instead of rendering silently unstyled.
 
 For server-side rendering without shadow DOM, `adopted-style-sheets/ssr-bundle` turns the style sheets that each shadow
 root adopts into one global style sheet. Every component keeps its rules under its own tag (`@scope`), `:host` becomes
-`:scope`, `::slotted(X)` becomes `:is(X)[s-sn]`, and identical layer blocks of several components are emitted once. The
+`:scope`, `::slotted(X)` becomes `:is(X)[s-sn]`, and identical rules of several components are emitted once. The
 entry runs in Node only and needs the optional peers `postcss` and `lightningcss`; the runtime library does not change.
 
 ```ts

@@ -9,8 +9,9 @@
  *   marked by Stencil's SSR. The parent still styles a nested host itself, as it does in its shadow tree.
  * - With `owner`, content that a component projects into a nested host (Stencil marks it `[s-sn]` with the class of its
  *   owner, e.g. `sc-fink-panel`) stays in the component's scope: the slot container becomes a scope root as well.
- * - Identical layer blocks of several components are emitted once with `@scope (:is(tag-a, tag-b))`; the order of
- *   the blocks per tag is kept (lists merged per layer; an order cycle costs one extra copy of the smallest waiting block).
+ * - Identical rules (same layer, same text) of several components are emitted once with `@scope (:is(tag-a, tag-b))`,
+ *   also when their sheets differ otherwise; the order of the rules per tag is kept (lists merged per layer; an order
+ *   cycle costs one extra copy of the smallest waiting rule). Rules in a row for the same tags share one `@scope`.
  * - `@font-face` and `@keyframes` are hoisted; the layer order statement leads the bundle.
  *
  * postcss and lightningcss are optional peer dependencies: the runtime library does not grow.
@@ -63,9 +64,9 @@ export type SsrBundleOptions = {
 };
 
 export type SsrBundleStats = {
-	/** Distinct layer blocks. */
+	/** Distinct rules (top-level nodes of a layer, per layer). */
 	blocks: number;
-	/** Extra copies of blocks because of order cycles. */
+	/** Extra copies of rules because of order cycles. */
 	privatized: number;
 	/** `@scope` rules in the bundle. */
 	scopeRules: number;
@@ -189,12 +190,13 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 		for (const node of root.nodes) {
 			if (node.type === 'atrule' && node.name === 'layer') {
 				// Order statements (`@layer a, b;`) carry no rules; the bundle leads with its own.
-				if (node.nodes) addBlock(tag, node.params, node.nodes.map(String).join(''));
+				// Rule by rule: identical rules of several components are shared even when their sheets differ.
+				if (node.nodes) for (const child of node.nodes) addBlock(tag, node.params, child.toString());
 			} else {
 				loose.push(node.toString());
 			}
 		}
-		if (loose.length > 0) addBlock(tag, UNLAYERED, loose.join(''));
+		for (const rule of loose) addBlock(tag, UNLAYERED, rule);
 	};
 
 	for (const sheet of options.sheets) {
@@ -242,10 +244,10 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 	const layers = [...layerOrder, ...[...usedLayers].filter((layer) => layer !== UNLAYERED && !layerOrder.includes(layer)), UNLAYERED];
 	let css = `${orderStatement}\n${[...hoisted].join('\n')}\n`;
 	for (const layer of layers) {
-		// Per tag: its blocks of this layer in order (repeats in a row merged). All lists are merged into one order. A block
-		// is emitted once for every tag whose next block it is, as soon as no other tag still needs it later. Emitting a
-		// block for a subset of its tags is always correct (each tag keeps its own order), so an order cycle costs only
-		// a copy: the smallest waiting block is emitted for the tags at it now and again later for the others.
+		// Per tag: its rules of this layer in order (repeats in a row merged). All lists are merged into one order. A rule
+		// is emitted once for every tag whose next rule it is, as soon as no other tag still needs it later. Emitting a
+		// rule for a subset of its tags is always correct (each tag keeps its own order), so an order cycle costs only
+		// a copy: the smallest waiting rule is emitted for the tags at it now and again later for the others.
 		const lists = new Map<string, string[]>();
 		for (const [tag, tagKeys] of sequence) {
 			const list = tagKeys.filter((key, i) => blocks.get(key)?.layer === layer && key !== tagKeys[i - 1]);
@@ -253,27 +255,39 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 		}
 		if (lists.size === 0) continue;
 		const position = new Map([...lists.keys()].map((tag) => [tag, 0]));
+		// Occurrences not yet emitted: a head is ready when no tag needs it again later.
+		const remaining = new Map<string, number>();
+		for (const list of lists.values()) for (const key of list) remaining.set(key, (remaining.get(key) ?? 0) + 1);
 		const emittedKeys = new Set<string>();
-		let body = '';
+		const groups: { tags: string[]; id: string; bodies: string[] }[] = [];
 		while (position.size > 0) {
 			const heads = new Map<string, string[]>();
 			for (const [tag, index] of position) {
 				const head = (lists.get(tag) as string[])[index];
 				heads.set(head, [...(heads.get(head) ?? []), tag]);
 			}
-			const ready = [...heads.keys()].find((key) => ![...position].some(([tag, index]) => (lists.get(tag) as string[]).indexOf(key, index + 1) > 0));
+			const ready = [...heads].filter(([key, tags]) => remaining.get(key) === tags.length);
+			const last = groups[groups.length - 1]?.id;
+			// Prefer a rule for the same tags as the previous one: it joins that `@scope`.
+			const pick = ready.find(([, tags]) => [...tags].sort().join(',') === last) ?? ready[0];
 			const key =
-				ready ?? [...heads.keys()].reduce((best, next) => ((blocks.get(next) as Block).body.length < (blocks.get(best) as Block).body.length ? next : best));
+				pick?.[0] ??
+				[...heads.keys()].reduce((best, next) => ((blocks.get(next) as Block).body.length < (blocks.get(best) as Block).body.length ? next : best));
 			if (emittedKeys.has(key)) privatized++;
 			emittedKeys.add(key);
 			const tags = heads.get(key) as string[];
-			body += scoped((blocks.get(key) as Block).body, tags);
+			const id = [...tags].sort().join(',');
+			const rule = (blocks.get(key) as Block).body;
+			if (id === last) groups[groups.length - 1].bodies.push(rule);
+			else groups.push({ tags, id, bodies: [rule] });
+			remaining.set(key, (remaining.get(key) as number) - tags.length);
 			for (const tag of tags) {
 				const next = (position.get(tag) as number) + 1;
 				if (next >= (lists.get(tag) as string[]).length) position.delete(tag);
 				else position.set(tag, next);
 			}
 		}
+		const body = groups.map((group) => scoped(group.bodies.join(''), group.tags)).join('');
 		css += layer === UNLAYERED ? `${body}\n` : `@layer ${layer}{${body}}\n`;
 	}
 

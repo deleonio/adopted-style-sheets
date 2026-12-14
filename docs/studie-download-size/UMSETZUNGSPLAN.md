@@ -36,7 +36,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment – umgesetzt  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
 | B5      | B    | `fink-design-system/component-library`           | Benannte Slots im Light-DOM-SSR (`kol-tabs`) ohne KoliBri-Änderung (E5) – umgesetzt     | B4           | `fink-tabs` 0 Abweichungen                                   |
 | B6      | B    | `fink-design-system/component-library`           | Treue-Prüfstand für alle 97 Komponenten in der CI – umgesetzt                           | B3, B4       | CI-Test, 0 Abweichungen                                      |
-| B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren                                                       | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
+| B7      | B    | `fink-design-system/component-library`           | Bundle auf das Minimum optimieren – umgesetzt                                           | B6           | kleiner als 42,9 KB gzip / 534 KB min, weiter 0 Abweichungen |
 | B8      | B    | offen                                            | Host-Regeln des Bundles nach der Hydration                                              | B4           | später (Entscheidung Auftraggeber)                           |
 | K1–K3   | –    | `public-ui/kolibri`                              | Zwischenebene nach KoliBri ziehen (Phase K, Features und Code)                          | B3, B4, B5   | später, wenn die Fink-Umsetzung sich bewährt hat             |
 
@@ -396,12 +396,15 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   `kol-theme-component` (32 Regeln in 12 Komponenten, erkannt über `class` auf `<fink-*>`/`<kol-*>` im TSX). SPA
   unverändert (Prüfseite, 340 Elemente, 0 Abweichungen); im SSR-Prüfstand 60 → 38 Abweichungen auf dieser Seite (Rest:
   B6).
-- Korrektur (14.12.2026, Vorgabe Auftraggeber): Theme-Layer gehören nur ins Theme-Paket, Basis- und Komponenten-Layer
-  nur nach `@fink-ui/components`. Die 32 Regeln stehen wieder in `kol-component` der Komponenten und zusätzlich als
-  Theme-Schlüssel `FINK-<TAG>` (12 Schlüssel, `packages/theme-default/src/embedded-hosts.ts`) in `kol-theme-component`.
-  `layers.test.mjs` meldet jetzt jeden `kol-theme-*`-Block im Komponenten-CSS. Ergebnis im Prüfstand unverändert.
+- Korrektur (14.12.2026, Vorgabe Auftraggeber, component-library PR #43): Theme-Layer gehören nur ins Theme-Paket,
+  Basis- und Komponenten-Layer nur nach `@fink-ui/components`. Die 32 Regeln stehen nur noch als Theme-Schlüssel
+  `FINK-<TAG>` (12 Schlüssel, `packages/theme-default/src/embedded-hosts.ts`) in `kol-theme-component`, nicht mehr im
+  Komponenten-CSS. `layers.test.mjs` meldet jeden `kol-theme-*`-Block im Komponenten-CSS, `themes.test.mjs` jede dieser
+  Regeln, die zusätzlich dort steht. Prüfstand unverändert, Bundle −2,6 KB min.
+- Schritt 4 geprüft (14.12.2026): Auch `@public-ui/theme-default` hat keine Schlüssel für `kol-avatar`, `kol-icon`,
+  `kol-image`, `kol-spin` (46 von 50 KoliBri-Tags); die Komponenten kommen mit ihrem Basis-CSS aus. Kein Handlungsbedarf.
 - Offen: Theme-Anteil je Deklaration nach `FINK-<NAME>` verschieben (Schritt 1), `GLOBAL` in Fink-Shadow-Roots
-  (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritte 4 und 6.
+  (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber), Schritt 6 (folgt aus Schritt 1).
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
@@ -581,7 +584,7 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 
 **Abnahme:** 0 Abweichungen oder je Ausnahme ein Eintrag mit Ursache; CI grün.
 
-**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt, Firefox/Safari offen.
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.7, component-library):** umgesetzt mit Chromium und Firefox, Safari offen.
 
 - Test `packages/theme-default/scripts/ssr-fidelity/ssr-fidelity.test.mjs` im `test`-Skript des Theme-Pakets (läuft in
   der CI im Job `ci` mit Chromium, ca. 6 s). 96 Proben (`samples.mjs`): die HTML-Beispiele des Website-Katalogs, ergänzt
@@ -605,6 +608,10 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
   Stencil-Laufzeiten stören sich dabei nicht.
 - Bundle mit rc.7: 515,3 KB min / 44,6 KB gzip (vorher 494,6 / 42,2; +20,7 KB min für `:has`-Wurzeln, Besitzer-Klassen
   und die 12 `FINK-<TAG>`-Schlüssel).
+- Firefox (`FIDELITY_BROWSER=firefox`, lokal; die CI bleibt bei Chromium): dieselben Ausnahmen, sonst 0 Abweichungen.
+  Zwei Fehler im Test behoben: ein abgeschnittenes GIF als Testbild (Firefox zeigt den Alt-Text) und Lazy-Bilder
+  außerhalb des Viewports, die Firefox nie lädt (jetzt vor dem Messen auf beiden Seiten geladen, auch im Shadow DOM).
+  Safari: WebKit fehlt in der Arbeitsumgebung, nicht geprüft.
 
 ### B7 · Bundle auf das Minimum optimieren
 
@@ -623,6 +630,18 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
 **Abnahme:** Größe (min, gzip, Brotli) und Browser-Kosten (`poc/ssr-perf.mjs`: Parse, Style-Recalc, erstes Bild)
 je Schritt protokolliert; heute Stufe 1: 534 KB min, 42,9 KB gzip, 28,8 KB Brotli, 37 ms Parse, 69 ms Recalc
 (CPU 4×).
+
+**Stand 14.12.2026 (adopted-style-sheets 1.2.0-rc.8):** Ziel erreicht mit Hebel 1 und 2 zusammen; Hebel 3 geprüft.
+
+- Der Generator teilt jetzt einzelne Regeln statt ganzer Layer-Blöcke: gleiche Regel (gleicher Layer, gleicher Text)
+  unter mehreren Hosts einmal mit `@scope (:is(…))`, auch wenn die Sheets sonst verschieden sind; Regeln in Folge für
+  dieselben Tags teilen sich ein `@scope`. Reihenfolge je Tag bleibt (Zyklen kosten Kopien einzelner Regeln: 278).
+- Gemessen am Bundle des Fink-Themes (97 Tags), vorher → nachher: 512,7 → 341,7 KB min (−33 %), 44,1 → 41,5 KB gzip.
+  Preludes 58,9 KB (17 %). Browser-Kosten (119 Proben auf einer Seite, Chromium 158, CPU 4×, Median aus 7, zwei
+  Reihen): Parse 17,8/18,2 → 14,7/14,9 ms, Style-Recalc 832/756 → 511/489 ms, FCP 344/360 → 312/304 ms.
+- B6 danach: 0 neue Abweichungen in Chromium und Firefox.
+- Hebel 3 (lightningcss mit Browser-Zielen, die `@scope` können): Bundle größer (514,7 statt 512,7 KB min), verworfen.
+- Obergrenze ohne jede doppelte Regel (Preludes nicht mitgezählt): 279,9 KB min / 37,9 KB gzip.
 
 ### B8 · Host-Regeln nach der Hydration (später)
 
