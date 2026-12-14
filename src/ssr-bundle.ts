@@ -7,6 +7,8 @@
  * - `:host` → `:scope`, `:host(X)` → `:scope:is(X)`; `::slotted(X)` → `:is(X)[s-sn]` in a scope of its own.
  * - The scope ends at the content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both
  *   marked by Stencil's SSR. The parent still styles a nested host itself, as it does in its shadow tree.
+ * - With `owner`, content that a component projects into a nested host (Stencil marks it `[s-sn]` with the class of its
+ *   owner, e.g. `sc-fink-panel`) stays in the component's scope: the slot container becomes a scope root as well.
  * - Identical layer blocks of several components are emitted once with `@scope (:is(tag-a, tag-b))`; the order of
  *   the blocks per tag is kept (lists merged per layer; an order cycle costs one extra copy of the smallest waiting block).
  * - `@font-face` and `@keyframes` are hoisted; the layer order statement leads the bundle.
@@ -48,6 +50,16 @@ export type SsrBundleOptions = {
 	limit?: string;
 	/** Scope limit for `::slotted` rules; default `[s-id] > *`. */
 	slotLimit?: string;
+	/**
+	 * Class that Stencil's scoped rendering puts on every element a tag renders (e.g. `sc-fink-panel`), or undefined.
+	 * Blocks of such tags also style content the tag projects into nested hosts; `limit` then does not apply to them.
+	 */
+	owner?: (tag: string) => string | undefined;
+	/**
+	 * Class of the elements that hold a tag's slots in Stencil's scoped rendering (e.g. `sc-fink-panel-s`). When every tag
+	 * of a block has one, `::slotted(X)` matches only content slotted into that host, not slot content of nested hosts.
+	 */
+	slotHolder?: (tag: string) => string | undefined;
 };
 
 export type SsrBundleStats = {
@@ -78,14 +90,45 @@ const REGEX_HOST_FN = new RegExp(`:host\\(${PAREN}\\)`, 'g');
 const REGEX_HOST = /:host(?![-\w(])/g;
 const REGEX_URL = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
 
-/** Translates one selector of a shadow root into a selector inside `@scope (<host>)`. */
-export function toScopeSelector(selector: string): { selector: string; slotted: boolean } {
+/** Index after the last top-level combinator (descendant, `>`, `+`, `~`) of a selector: start of its subject compound. */
+const subjectStart = (selector: string): number => {
+	let depth = 0;
+	let start = 0;
+	for (let i = 0; i < selector.length; i++) {
+		const char = selector[i];
+		if (char === '(' || char === '[') depth++;
+		else if (char === ')' || char === ']') depth--;
+		else if (depth === 0 && /[\s>+~]/.test(char)) start = i + 1;
+	}
+	return start;
+};
+
+/**
+ * Host rules in a flat bundle. In the shadow DOM a rule of the outer context on a nested host always beats the host's
+ * own `:host` rules; flattened, both meet in one layer and the nearer scope root (the nested host) would win. Host
+ * subjects therefore become `:where(:scope)` (one class less for all host rules alike, so their order among themselves
+ * stays). `exclude` keeps `:scope` off other roots (slot containers) without adding specificity.
+ */
+export function hostRule(selector: string, exclude?: string): string {
+	const scope = exclude ? `:scope:where(:not(${exclude}))` : ':scope';
+	const start = subjectStart(selector);
+	const head = selector.slice(0, start).replace(/:scope(?![-\w])/g, scope);
+	const subject = selector.slice(start).replace(/:scope(?![-\w])/g, `:where(${scope})`);
+	return head + subject;
+}
+
+/**
+ * Translates one selector of a shadow root into a selector inside `@scope (<host>)`. `slotParent` (selector list of the
+ * elements that hold the host's slots, e.g. `:scope,.sc-fink-panel-s`) limits `::slotted` to content slotted into this
+ * host; without it, any slot content below the host matches.
+ */
+export function toScopeSelector(selector: string, slotParent?: string): { selector: string; slotted: boolean } {
 	let slotted = false;
 	const result = selector
 		.trim()
 		.replace(REGEX_SLOTTED, (_match, inner: string) => {
 			slotted = true;
-			return `:is(${inner})[s-sn]`;
+			return slotParent ? `:is(${inner})[s-sn]:is(:is(${slotParent}) > *)` : `:is(${inner})[s-sn]`;
 		})
 		.replace(REGEX_HOST_FN, ':scope:is($1)')
 		.replace(REGEX_HOST, ':scope');
@@ -162,13 +205,20 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 	const scoped = (body: string, tags: string[]): string => {
 		const inner = postcss.root();
 		const slot = postcss.root();
+		const owners = tags.map((tag) => options.owner?.(tag)).filter((owner): owner is string => !!owner);
+		const own = owners.length === 1 ? `.${owners[0]}` : `:is(${owners.map((owner) => `.${owner}`).join(',')})`;
+		// A slot container is a scope root too; `:host` rules (`:scope`) must only match the host, which never has projected
+		// content of its own as a child.
+		const projection = `:has(>[s-sn]${own})`;
+		const holders = tags.map((tag) => options.slotHolder?.(tag));
+		const slotParent = holders.every(Boolean) ? [':scope', ...holders.map((holder) => `.${holder}`)].join(',') : undefined;
 		// A copy: append() moves the node out of the parsed root.
 		for (const node of [...postcss.parse(body).nodes]) {
 			let hasSlot = false;
 			const fix = (rule: Rule): void => {
-				const parts = rule.selectors.map(toScopeSelector);
+				const parts = rule.selectors.map((selector) => toScopeSelector(selector, slotParent));
 				if (parts.some((part) => part.slotted)) hasSlot = true;
-				rule.selector = parts.map((part) => part.selector).join(',');
+				rule.selector = parts.map((part) => (part.slotted ? part.selector : hostRule(part.selector, owners.length > 0 ? projection : undefined))).join(',');
 				if (/:host|::slotted/.test(rule.selector)) untranslated++;
 			};
 			if (node.type === 'rule') fix(node);
@@ -177,7 +227,12 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 		}
 		const host = tags.length === 1 ? tags[0] : `:is(${tags.join(',')})`;
 		let out = '';
-		if (inner.nodes.length > 0) out += `@scope (${host}) to (${limit}){${inner.toString()}}`;
+		if (inner.nodes.length > 0 && owners.length > 0) {
+			// Roots: the hosts and every slot container with content the hosts project there. Limits: content of nested hosts
+			// and slot content of others; in a slot container also its own elements (not owned by the hosts).
+			const roots = `:is(${tags.join(',')},${projection})`;
+			out += `@scope (${roots}) to ([s-id] > :not(${own}),[s-sn]:not(${own}),:scope:not(${host}) > :not(${own})){${inner.toString()}}`;
+		} else if (inner.nodes.length > 0) out += `@scope (${host}) to (${limit}){${inner.toString()}}`;
 		if (slot.nodes.length > 0) out += `@scope (${host}) to (${slotLimit}){${slot.toString()}}`;
 		return out;
 	};
