@@ -628,6 +628,14 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
   `@public-ui/components` (z. B. `kol-alert`) enthält ein `@font-face` für `kolicons` mit relativer URL. Chromium und
   Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Die KoliBri-Icons
   erscheinen trotzdem (über das `@font-face` aus `fink.css` im Dokument; Screenshot der Vue-Vorlage in WebKit).
+  Abgefangen in Fink (fink-design-system/component-library#51): `clean-dist.mjs` entfernt das `@font-face` aus dem
+  gebündelten KoliBri-CSS (164 Stück); WebKit-Lauf danach ohne Ausnahme grün, je Build-Ausgabe 15,9 KB min, rund
+  4,5 KB gzip weniger (Summe aller Chunks). Für die K-Liste bleibt: KoliBri sollte es im Komponenten-CSS nicht führen.
+- Vorschlag für die K-Liste, `<div>` der Statusmeldung in `<tbody>` (lokal geprüft am Collection-Build von
+  `@public-ui/components` 5.0.0-beta.7, `internal/functional-components/table-stateless/component.js`): den Loader vor
+  die `<table>` in den Scroll-Container setzen und dort positionieren (`.kol-table__scroll-container:has(…--shown)`
+  statt `.kol-table__body:has(…)`). Eine eigene `<tr>` im `<tbody>` wäre gültiges HTML, zählte aber als Tabellenzeile
+  (Zeilenanzahl für Screenreader, Zebra-Muster).
 
 ### B7 · Bundle auf das Minimum optimieren
 
