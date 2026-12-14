@@ -144,6 +144,6 @@
 	"sideEffects": false,
 	"type": "module",
 	"types": "./dist/index.d.ts",
-	"version": "1.2.0-rc.5",
+	"version": "1.2.0-rc.6",
 	"packageManager": "pnpm@10.34.5"
 }

@@ -24,4 +24,22 @@ describe('ssr-bundle', () => {
 		assert.equal(stats.untranslated, 0);
 		assert.equal(stats.privatized, 0);
 	});
+
+	it('keeps the block order of each tag in a cycle and shares the rest', () => {
+		const x = '@layer kol-component { .x { color: red; } }';
+		const y = '@layer kol-component { .y { color: blue; } }';
+		const z = '@layer kol-component { .z { color: green; } }';
+		const { code, stats } = createSsrBundle({
+			sheets: [
+				{ tag: 'fink-a', css: [x, y, z] },
+				{ tag: 'fink-b', css: [y, x, z] },
+			],
+		});
+		const order = (tag: string): string[] =>
+			[...code.matchAll(/@scope ?\(([^)]*\)?)\) to \([^)]*\)\{\.(\w)\{/g)].filter((m) => m[1].includes(tag)).map((m) => m[2]);
+		assert.deepEqual(order('fink-a'), ['x', 'y', 'z']);
+		assert.deepEqual(order('fink-b'), ['y', 'x', 'z']);
+		assert.match(code, /@scope ?\(:is\(fink-a,fink-b\)\) to \([^)]*\)\{\.z\{/);
+		assert.equal(stats.privatized, 1);
+	});
 });

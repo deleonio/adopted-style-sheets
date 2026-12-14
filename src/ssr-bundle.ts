@@ -8,7 +8,7 @@
  * - The scope ends at the content of nested hosts (`[s-id] > *`) and at relocated slot content (`[s-sn]`), both
  *   marked by Stencil's SSR. The parent still styles a nested host itself, as it does in its shadow tree.
  * - Identical layer blocks of several components are emitted once with `@scope (:is(tag-a, tag-b))`; the order of
- *   the blocks per tag is kept (topological order per layer, blocks in a cycle stay private per tag).
+ *   the blocks per tag is kept (lists merged per layer; an order cycle costs one extra copy of the smallest waiting block).
  * - `@font-face` and `@keyframes` are hoisted; the layer order statement leads the bundle.
  *
  * postcss and lightningcss are optional peer dependencies: the runtime library does not grow.
@@ -53,7 +53,7 @@ export type SsrBundleOptions = {
 export type SsrBundleStats = {
 	/** Distinct layer blocks. */
 	blocks: number;
-	/** Blocks emitted per tag because of an order cycle. */
+	/** Extra copies of blocks because of order cycles. */
 	privatized: number;
 	/** `@scope` rules in the bundle. */
 	scopeRules: number;
@@ -187,41 +187,36 @@ export function createSsrBundle(options: SsrBundleOptions): SsrBundle {
 	const layers = [...layerOrder, ...[...usedLayers].filter((layer) => layer !== UNLAYERED && !layerOrder.includes(layer)), UNLAYERED];
 	let css = `${orderStatement}\n${[...hoisted].join('\n')}\n`;
 	for (const layer of layers) {
-		const keys = [...blocks.keys()].filter((key) => blocks.get(key)?.layer === layer);
-		if (keys.length === 0) continue;
-		const indegree = new Map(keys.map((key) => [key, 0]));
-		const edges = new Map(keys.map((key) => [key, new Set<string>()]));
-		for (const tagKeys of sequence.values()) {
-			const list = tagKeys.filter((key) => indegree.has(key));
-			for (let i = 1; i < list.length; i++) {
-				const from = edges.get(list[i - 1]) as Set<string>;
-				if (list[i] !== list[i - 1] && !from.has(list[i])) {
-					from.add(list[i]);
-					indegree.set(list[i], (indegree.get(list[i]) ?? 0) + 1);
-				}
-			}
-		}
-		const queue = keys.filter((key) => indegree.get(key) === 0);
-		const done = new Set<string>();
-		let body = '';
-		while (queue.length > 0) {
-			const key = queue.shift() as string;
-			done.add(key);
-			const block = blocks.get(key) as Block;
-			body += scoped(block.body, [...new Set(block.tags)]);
-			for (const next of edges.get(key) ?? []) {
-				indegree.set(next, (indegree.get(next) ?? 0) - 1);
-				if (indegree.get(next) === 0) queue.push(next);
-			}
-		}
-		// Cycles: the rest per tag, privately and in the tag's own order.
+		// Per tag: its blocks of this layer in order (repeats in a row merged). All lists are merged into one order. A block
+		// is emitted once for every tag whose next block it is, as soon as no other tag still needs it later. Emitting a
+		// block for a subset of its tags is always correct (each tag keeps its own order), so an order cycle costs only
+		// a copy: the smallest waiting block is emitted for the tags at it now and again later for the others.
+		const lists = new Map<string, string[]>();
 		for (const [tag, tagKeys] of sequence) {
-			for (const key of tagKeys) {
-				const block = blocks.get(key) as Block;
-				if (block.layer === layer && !done.has(key)) {
-					body += scoped(block.body, [tag]);
-					privatized++;
-				}
+			const list = tagKeys.filter((key, i) => blocks.get(key)?.layer === layer && key !== tagKeys[i - 1]);
+			if (list.length > 0) lists.set(tag, list);
+		}
+		if (lists.size === 0) continue;
+		const position = new Map([...lists.keys()].map((tag) => [tag, 0]));
+		const emittedKeys = new Set<string>();
+		let body = '';
+		while (position.size > 0) {
+			const heads = new Map<string, string[]>();
+			for (const [tag, index] of position) {
+				const head = (lists.get(tag) as string[])[index];
+				heads.set(head, [...(heads.get(head) ?? []), tag]);
+			}
+			const ready = [...heads.keys()].find((key) => ![...position].some(([tag, index]) => (lists.get(tag) as string[]).indexOf(key, index + 1) > 0));
+			const key =
+				ready ?? [...heads.keys()].reduce((best, next) => ((blocks.get(next) as Block).body.length < (blocks.get(best) as Block).body.length ? next : best));
+			if (emittedKeys.has(key)) privatized++;
+			emittedKeys.add(key);
+			const tags = heads.get(key) as string[];
+			body += scoped((blocks.get(key) as Block).body, tags);
+			for (const tag of tags) {
+				const next = (position.get(tag) as number) + 1;
+				if (next >= (lists.get(tag) as string[]).length) position.delete(tag);
+				else position.set(tag, next);
 			}
 		}
 		css += layer === UNLAYERED ? `${body}\n` : `@layer ${layer}{${body}}\n`;
