@@ -411,6 +411,10 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   119 Proben, 21 Eigenschaften, 0 Abweichungen; SSR-Prüfstand weiter grün (Chromium, Firefox). Größe: Komponenten-CSS
   25,5 → 18,5 KB gzip (je Komponente), Theme-Chunk +4,1 KB gzip (Budget 34 → 38 KB), SSR-Bundle 374,6 → 379,2 KB min /
   41,8 → 42,95 KB gzip. Test `layers.test.mjs`: kein Theme-Anteil im Komponenten-CSS.
+- Veröffentlicht mit component-library 0.5.0 (14.12.2026). Vorher behoben (component-library#47): `buildFinkTheme`
+  legte die `FINK-*`-Schlüssel nur bei `base: 'fink'` bei. Bei Themes mit `base: 'kolibri'` oder einem fremden
+  KoliBri-Theme (fast alle Marken-Themes der Website) hätten die Fink-Komponenten sonst Farben und Typografie verloren.
+  Jetzt bekommt jede Grundlage sie (Amsterdam: 43 von 43 Schlüsseln, ohne Fix 0).
 - Offen: `GLOBAL` in Fink-Shadow-Roots (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber).
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
