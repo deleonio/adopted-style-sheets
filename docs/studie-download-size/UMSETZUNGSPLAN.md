@@ -28,7 +28,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A1      | A    | `fink-design-system/component-library`           | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL) – umgesetzt                             | P0           | GLOBAL 25,3 → 6,3 KB gzip                                    |
 | A2      | A    | `fink-design-system/component-library`           | Fragment-Dedup im Theme-Build – umgesetzt                                               | A1           | `dist/index.mjs` 44,2 → 22,0 KB gzip                         |
 | A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`               | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
-| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen                | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
+| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets rc.9 (gemergt); Fink-Theme als Fragment-Listen     | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                            | A4           | 5,4–18,1 KB gzip je Szenario                                 |
 | B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – umgesetzt                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
@@ -304,11 +304,14 @@ KoliBri-Komponenten bleiben Strings, weil KoliBris Kopie (1.2) nur `THEMES` lies
 **Abnahme:** Browser-POC (`poc/browser`) gegen die neue Lib: geparstes CSS −54 … −74 % gegenüber heute; Snapshots
 unverändert.
 
-**Stand 15.12.2026:** Schritt 1 als Draft eingereicht (Freigabe Auftraggeber): Issue public-ui/kolibri#11859, Draft-PR
-public-ui/kolibri#11860 hebt adopted-style-sheets 1.2.0-rc.3 → 1.2.0-rc.9 (statt „1.3“, Entscheidung RC-Linie).
-KoliBri-Code unverändert. Gemessen: Chunk mit der Bibliothek (`dist/esm/index-*.js`) 21.907 → 23.611 B roh, 7.239 →
-7.822 B gzip (+583); `pnpm test:unit` 4.836 Tests und 1.195 Snapshots grün, kein Snapshot geändert. Offen: e2e und
-Visual-Tests in der KoliBri-CI, Review, Release; danach Schritte 2 und 3.
+**Stand 15.12.2026:** Schritt 1 in KoliBri `develop` gemergt (12:20 UTC, Merge-Commit `a561036`): Issue
+public-ui/kolibri#11859 geschlossen, PR public-ui/kolibri#11860 hebt adopted-style-sheets 1.2.0-rc.3 → 1.2.0-rc.9 (statt
+„1.3“, Entscheidung RC-Linie). KoliBri-Code unverändert. Gemessen: Chunk mit der Bibliothek (`dist/esm/index-*.js`)
+21.907 → 23.611 B roh, 7.239 → 7.822 B gzip (+583); `pnpm test:unit` 4.836 Tests und 1.195 Snapshots grün, kein Snapshot
+geändert; CI (build, e2e, Visual-Tests aller Themes) grün. Die CI scheiterte zuerst an `pnpm ci`: pnpm 12 installiert
+Versionen erst 24 h nach Veröffentlichung (eingebauter Standard `minimumReleaseAge` 1440 min, in KoliBri nicht
+konfiguriert); Neustart nach Ablauf genügte, ohne Ausnahme in `pnpm-workspace.yaml`. Offen: KoliBri-Release mit rc.9;
+danach Schritte 2 und 3.
 
 **Messung 15.12.2026 (lokal, Chromium; KoliBri-Branch mit rc.9, Fink-Theme 0.5.4, 46 `KOL-*`-Schlüssel als Strings
 bzw. als Fragment-Listen; Metrik: CSS-Text aller eindeutigen adoptierten Sheets je Seite):** Theme-CSS S1 −0,2 %,
