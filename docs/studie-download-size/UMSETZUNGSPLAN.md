@@ -310,6 +310,14 @@ KoliBri-Code unverändert. Gemessen: Chunk mit der Bibliothek (`dist/esm/index-*
 7.822 B gzip (+583); `pnpm test:unit` 4.836 Tests und 1.195 Snapshots grün, kein Snapshot geändert. Offen: e2e und
 Visual-Tests in der KoliBri-CI, Review, Release; danach Schritte 2 und 3.
 
+**Messung 15.12.2026 (lokal, Chromium; KoliBri-Branch mit rc.9, Fink-Theme 0.5.4, 46 `KOL-*`-Schlüssel als Strings
+bzw. als Fragment-Listen; Metrik: CSS-Text aller eindeutigen adoptierten Sheets je Seite):** Theme-CSS S1 −0,2 %,
+S2 −26,8 %, S3 −19,6 %, S4 −24,3 %, S5 −37,7 % (499.100 → 310.753 B); gesamt inkl. Komponenten-Basis −0,1 … −19,1 %.
+Rendering gleich (0 Abweichungen, 1.089 Elemente, 18 Eigenschaften). Gegenprobe mit 5.0.0-beta.7 (rc.3): Fragment-Listen
+greifen nicht (Theme-CSS nur 38.693 B, 63–345 Elemente je Szenario anders). Die Studienzahl −54 … −74 % enthielt den
+Icon-Split (A1), der in Fink schon umgesetzt ist; für A4 allein gelten die Werte oben. Die `FINK-*`-Schlüssel der
+eigenen Komponenten (über `applyFinkTheme`) sind nicht enthalten.
+
 ### A5 · Build-Teilmenge als Opt-in
 
 **Repository:** `fink-design-system/component-library`.
