@@ -30,7 +30,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`               | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
 | A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen                | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                            | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1                    | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
+| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – umgesetzt                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` – umgesetzt | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
 | B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment – umgesetzt  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
@@ -415,7 +415,15 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   legte die `FINK-*`-Schlüssel nur bei `base: 'fink'` bei. Bei Themes mit `base: 'kolibri'` oder einem fremden
   KoliBri-Theme (fast alle Marken-Themes der Website) hätten die Fink-Komponenten sonst Farben und Typografie verloren.
   Jetzt bekommt jede Grundlage sie (Amsterdam: 43 von 43 Schlüsseln, ohne Fix 0).
-- Offen: `GLOBAL` in Fink-Shadow-Roots (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber).
+- Schritt 3 umgesetzt (15.12.2026, component-library PR #55, Release 0.5.4, Vorher/Nachher vom Auftraggeber
+  abgenommen): Fink-Komponenten bekommen je Shadow Root PROPERTIES, `GLOBAL` und `FINK-<TAG>` wie KoliBris, im Browser
+  (`applyFinkTheme`), in `@fink-ui/hydrate` und im SSR-Bundle; bis zum Registrieren des Themes bleiben sie versteckt
+  (nicht bei Server-Rendering). Nebenbei behoben: Stencil hängt das Komponenten-CSS erst beim ersten Rendern an, das
+  Theme legte vorher die Layer-Reihenfolge fest (`kol-theme-*` unter `kol-component`); jetzt steht die Reihenfolge vorn.
+  Gefunden mit B6 (`fink-calendar`). Sichtbar (Chromium, 96 Proben, 22 Eigenschaften): Theme-Schrift statt
+  Browser-Standard in 6 Komponenten (26 Werte), Höhe +2/+4 px in `fink-grid`/`fink-stack` (6), Deckkraft deaktivierter
+  Elemente aus `GLOBAL` in `fink-calendar` 0,6 → 0,5 (12) und `fink-transfer-list` 1 → 0,5 (1). SSR-Bundle 346.957 →
+  355.055 B min (+2,3 %), 41.570 → 42.674 B gzip (+2,7 %); B6 in Chromium, Firefox und WebKit ohne Abweichung.
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
