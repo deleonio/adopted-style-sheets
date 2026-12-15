@@ -304,6 +304,12 @@ KoliBri-Komponenten bleiben Strings, weil KoliBris Kopie (1.2) nur `THEMES` lies
 **Abnahme:** Browser-POC (`poc/browser`) gegen die neue Lib: geparstes CSS −54 … −74 % gegenüber heute; Snapshots
 unverändert.
 
+**Stand 15.12.2026:** Schritt 1 als Draft eingereicht (Freigabe Auftraggeber): Issue public-ui/kolibri#11859, Draft-PR
+public-ui/kolibri#11860 hebt adopted-style-sheets 1.2.0-rc.3 → 1.2.0-rc.9 (statt „1.3“, Entscheidung RC-Linie).
+KoliBri-Code unverändert. Gemessen: Chunk mit der Bibliothek (`dist/esm/index-*.js`) 21.907 → 23.611 B roh, 7.239 →
+7.822 B gzip (+583); `pnpm test:unit` 4.836 Tests und 1.195 Snapshots grün, kein Snapshot geändert. Offen: e2e und
+Visual-Tests in der KoliBri-CI, Review, Release; danach Schritte 2 und 3.
+
 ### A5 · Build-Teilmenge als Opt-in
 
 **Repository:** `fink-design-system/component-library`.
