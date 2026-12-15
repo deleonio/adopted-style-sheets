@@ -28,7 +28,7 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A1      | A    | `fink-design-system/component-library`           | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL) – umgesetzt                             | P0           | GLOBAL 25,3 → 6,3 KB gzip                                    |
 | A2      | A    | `fink-design-system/component-library`           | Fragment-Dedup im Theme-Build – umgesetzt                                               | A1           | `dist/index.mjs` 44,2 → 22,0 KB gzip                         |
 | A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`               | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
-| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets rc.9 (gemergt); Fink-Theme als Fragment-Listen     | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
+| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri mit rc.9; Fink-Theme als Fragment-Listen – umgesetzt (KOL-*, 0.6.0)             | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                            | A4           | 5,4–18,1 KB gzip je Szenario                                 |
 | B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – umgesetzt                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
@@ -320,6 +320,23 @@ Rendering gleich (0 Abweichungen, 1.089 Elemente, 18 Eigenschaften). Gegenprobe 
 greifen nicht (Theme-CSS nur 38.693 B, 63–345 Elemente je Szenario anders). Die Studienzahl −54 … −74 % enthielt den
 Icon-Split (A1), der in Fink schon umgesetzt ist; für A4 allein gelten die Werte oben. Die `FINK-*`-Schlüssel der
 eigenen Komponenten (über `applyFinkTheme`) sind nicht enthalten.
+
+**Stand 15.12.2026: Schritte 2 und 3 umgesetzt** (KoliBri 5.0.0-beta.8 seit 13:18 UTC auf npm, mit rc.9):
+
+- component-library PR #57: `@public-ui/*` auf 5.0.0-beta.8, adopted-style-sheets in components, hydrate und
+  theme-default auf 1.2.0-rc.9 (wie KoliBri), `@public-ui/react-v19` → `@public-ui/react`, Tabellen-Patch in der
+  korrigierten Fassung (public-ui/kolibri#11858).
+- PR #58: `fragment-dedup.mjs` gibt die 45 `KOL-*`-Schlüssel als Fragment-Listen aus (16 gemeinsame Fragmente ab 1 KB,
+  bis zu 18 Komponenten je Fragment); die Fink-Overrides hängen als letztes Fragment an. Gemessen wie oben, jetzt mit dem
+  Build statt der Nachbildung: Theme-CSS S1 −0,1 %, S2 −26,8 %, S3 −19,6 %, S4 −24,7 %, S5 −38,3 % (499.100 → 308.159 B),
+  gesamt −0,0 … −19,3 %; 0 Abweichungen (1.089 Elemente, 18 Eigenschaften). Theme-Chunk 37,7 → 37,9 KB gzip (0.6.1: 38,0 KB, Budget 38 KB).
+- Release 0.6.0 (PR #59); 0.6.1 (PR #60) behebt einen Typfehler mit KoliBri-Themes ab beta.8, deren Theme-Map auch
+  Lade-Funktionen erlaubt (fiel beim Anheben der Website auf: `base: BWSt`, `DesyV11`, `KERN_V2`).
+- Website (fink-design-system.github.io PR #44) auf 0.6.1.
+
+Abweichend von Schritt 3: Die `FINK-*`-Schlüssel der eigenen Komponenten bleiben je ein Sheet über `applyFinkTheme`
+(PROPERTIES und GLOBAL teilen sich dort schon alle eigenen Komponenten); Fragment-Listen dafür sind nicht umgesetzt, ihr
+Nutzen ist nicht gemessen.
 
 ### A5 · Build-Teilmenge als Opt-in
 
