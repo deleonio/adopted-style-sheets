@@ -29,6 +29,23 @@ describe('Test: SSR visibility', () => {
 			assert.equal(elm.style.visibility, 'hidden');
 			elm.remove();
 		});
+
+		it('removes the visibility hiding again when the element had no visibility set before', () => {
+			const elm = makeElement();
+			setThemeStyle(elm, {
+				cache: true,
+				encroachCss: { mode: 'before' },
+				loglevel: 'silent',
+				mode: 'csr',
+				name: 'test',
+			});
+			assert.equal(elm.style.visibility, 'hidden');
+			const task = STORE.A11yUi.STYLING_TASK_QUEUE.get(elm);
+			assert.ok(task, 'styling task queued');
+			task.resetCss();
+			assert.equal(elm.style.visibility, '', 'the hiding is removed instead of staying in place');
+			elm.remove();
+		});
 	});
 
 	describe('ssr mode', () => {

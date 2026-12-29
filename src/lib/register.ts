@@ -7,6 +7,7 @@ import { STORE } from './window';
 
 let lockThemePatching = true;
 let warrentyWarning = false;
+let presettingWarning = false;
 
 // https://regex101.com/r/nEcl8u/1
 const THEME_NAME_PATTERN = /^[a-z][a-z0-9]{1,}(-[a-z0-9]+)?$/;
@@ -226,6 +227,12 @@ const setConfigureTheme = (themeName: string, options: RegisterThemeOptions): vo
 			options !== null
 		) {
 			/**
+			 * Whether the application preset a theme name — readable only before the defaults
+			 * merge replaces an unset name with the theme's own name.
+			 */
+			const presetName = options.name;
+
+			/**
 			 * Set the theming option defaults, if they are undefined or invalid.
 			 */
 			options = getThemeOptionDefaults(themeName, options);
@@ -250,8 +257,8 @@ const setConfigureTheme = (themeName: string, options: RegisterThemeOptions): vo
 					STORE.A11yUi.Theme = options;
 					log.info(`[Theming] Theme "${themeName}" was set as default theme.`);
 				}
-			} else if (!warrentyWarning) {
-				warrentyWarning = true;
+			} else if (typeof presetName === 'string' && !presettingWarning) {
+				presettingWarning = true;
 				log.warn(`[Theming] The presetting of theme options is only relevant by using 'fixed' detection mode.`);
 			}
 		}
@@ -326,11 +333,12 @@ export const register = (
 ): Promise<void[]> => {
 	if (!registered) {
 		registered = true;
-		lockThemePatching = false;
 		if (typeof window !== 'undefined') {
 			window.A11yUi = STORE.A11yUi;
 		}
 	}
+	// Patching theme styles is allowed within every register() call; only patches outside of it stay locked.
+	lockThemePatching = false;
 	if (typeof themes === 'function') {
 		themes = new Set([themes]);
 	} else if (Array.isArray(themes)) {
