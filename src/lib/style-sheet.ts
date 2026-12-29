@@ -183,8 +183,10 @@ const setThemeStyleAfterHydrated = (elm: HTMLElement, themeDetails: ThemeDetails
 		}
 
 		// Ohne registriertes Theme bliebe die Komponente ohne Styles und ohne Hinweis (z. B. register aus einer anderen,
-		// nicht geteilten Kopie dieser Bibliothek). Einmal je Theme-Name warnen.
-		if (!STORE.A11yUi.THEMES.has(themeName) && !MISSING_THEMES.has(themeName)) {
+		// nicht geteilten Kopie dieser Bibliothek). Einmal je Theme-Name warnen — aber nur, solange
+		// das Element noch im Dokument hängt: Frameworks wie React hängen es im selben Render-Schritt
+		// wieder aus, in dem es eingehängt wurde, und für ein entfernes Element gibt es nichts zu sehen.
+		if (!STORE.A11yUi.THEMES.has(themeName) && !MISSING_THEMES.has(themeName) && elm.isConnected) {
 			MISSING_THEMES.add(themeName);
 			log.warn(
 				`[Theming] Theme "${themeName}" is not registered: <${elm.tagName.toLowerCase()}> is shown without theme styles. Register the theme before the components are defined, with a copy of adopted-style-sheets that shares globalThis.A11yUi.`,
@@ -331,7 +333,13 @@ if (STORE.A11yUi.IS_TEST_ENVIRONMENT) {
 }
 
 const setVisibility = (elm: HTMLElement, storeCssProperty: string | null) => {
-	elm.style.setProperty('visibility', storeCssProperty);
+	// `setProperty(name, null)` entfernt die Deklaration nur im Browser (null → leerer String);
+	// happy-dom ignoriert den Aufruf. `removeProperty` entfernt sie überall.
+	if (storeCssProperty === null) {
+		elm.style.removeProperty('visibility');
+	} else {
+		elm.style.setProperty('visibility', storeCssProperty);
+	}
 	elm.dataset.themed = '';
 };
 

@@ -28,9 +28,9 @@ Theme-CSS). Spur B liefert SSR ohne Shadow DOM mit einem globalen Theme-Bundle (
 | A1      | A    | `fink-design-system/component-library`           | Icon-Pack-Opt-in (Font Awesome raus aus GLOBAL) – umgesetzt                             | P0           | GLOBAL 25,3 → 6,3 KB gzip                                    |
 | A2      | A    | `fink-design-system/component-library`           | Fragment-Dedup im Theme-Build – umgesetzt                                               | A1           | `dist/index.mjs` 44,2 → 22,0 KB gzip                         |
 | A3      | A    | `deleonio/adopted-style-sheets`                  | Release 1.3 (additiv): Fragment-Listen, Lazy-Loader, `preloadThemeStyles`               | –            | Release, Tests grün, Kompatibilitätstest mit KoliBri         |
-| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri bündelt adopted-style-sheets 1.3; Fink-Theme als Fragment-Listen                | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
+| A4      | A    | `public-ui/kolibri` (nur Dependency) + Monorepo  | KoliBri mit rc.9; Fink-Theme als Fragment-Listen – umgesetzt (KOL-*, 0.6.0)             | A2, A3, B1   | geparstes CSS −54 … −74 %                                    |
 | A5      | A    | `fink-design-system/component-library`           | Build-Teilmenge als Opt-in mit Lazy-Fallback                                            | A4           | 5,4–18,1 KB gzip je Szenario                                 |
-| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – Stufe 1                    | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
+| B1      | A+B  | `fink-design-system/component-library`           | Fink-Komponenten an den Theme-Mechanismus anschließen (E1) – umgesetzt                  | P0           | 97 Tags im Fink-Theme, Snapshots abgenommen                  |
 | B2      | B    | `fink-design-system/component-library`           | Layer-Reihenfolge im Dokument absichern – Schritt 1                                     | P0           | Reihenfolge im Browser korrekt                               |
 | B3      | B    | `adopted-style-sheets` + Monorepo                | Generator `theme-ssr.min.css` (+ Map) im Build von `@fink-ui/theme-default` – umgesetzt | B1, B2       | Bundle im Theme-Paket, 0 Abweichungen auf der Testseite      |
 | B4      | B    | `fink-design-system/component-library`           | Neues Paket `@fink-ui/hydrate`: alle 97 Komponenten als Light-DOM-Fragment – umgesetzt  | B3           | Fragment ohne `<style>` und ohne Shadow Root                 |
@@ -304,6 +304,40 @@ KoliBri-Komponenten bleiben Strings, weil KoliBris Kopie (1.2) nur `THEMES` lies
 **Abnahme:** Browser-POC (`poc/browser`) gegen die neue Lib: geparstes CSS −54 … −74 % gegenüber heute; Snapshots
 unverändert.
 
+**Stand 15.12.2026:** Schritt 1 in KoliBri `develop` gemergt (12:20 UTC, Merge-Commit `a561036`): Issue
+public-ui/kolibri#11859 geschlossen, PR public-ui/kolibri#11860 hebt adopted-style-sheets 1.2.0-rc.3 → 1.2.0-rc.9 (statt
+„1.3“, Entscheidung RC-Linie). KoliBri-Code unverändert. Gemessen: Chunk mit der Bibliothek (`dist/esm/index-*.js`)
+21.907 → 23.611 B roh, 7.239 → 7.822 B gzip (+583); `pnpm test:unit` 4.836 Tests und 1.195 Snapshots grün, kein Snapshot
+geändert; CI (build, e2e, Visual-Tests aller Themes) grün. Die CI scheiterte zuerst an `pnpm ci`: pnpm 12 installiert
+Versionen erst 24 h nach Veröffentlichung (eingebauter Standard `minimumReleaseAge` 1440 min, in KoliBri nicht
+konfiguriert); Neustart nach Ablauf genügte, ohne Ausnahme in `pnpm-workspace.yaml`. Offen: KoliBri-Release mit rc.9;
+danach Schritte 2 und 3.
+
+**Messung 15.12.2026 (lokal, Chromium; KoliBri-Branch mit rc.9, Fink-Theme 0.5.4, 46 `KOL-*`-Schlüssel als Strings
+bzw. als Fragment-Listen; Metrik: CSS-Text aller eindeutigen adoptierten Sheets je Seite):** Theme-CSS S1 −0,2 %,
+S2 −26,8 %, S3 −19,6 %, S4 −24,3 %, S5 −37,7 % (499.100 → 310.753 B); gesamt inkl. Komponenten-Basis −0,1 … −19,1 %.
+Rendering gleich (0 Abweichungen, 1.089 Elemente, 18 Eigenschaften). Gegenprobe mit 5.0.0-beta.7 (rc.3): Fragment-Listen
+greifen nicht (Theme-CSS nur 38.693 B, 63–345 Elemente je Szenario anders). Die Studienzahl −54 … −74 % enthielt den
+Icon-Split (A1), der in Fink schon umgesetzt ist; für A4 allein gelten die Werte oben. Die `FINK-*`-Schlüssel der
+eigenen Komponenten (über `applyFinkTheme`) sind nicht enthalten.
+
+**Stand 15.12.2026: Schritte 2 und 3 umgesetzt** (KoliBri 5.0.0-beta.8 seit 13:18 UTC auf npm, mit rc.9):
+
+- component-library PR #57: `@public-ui/*` auf 5.0.0-beta.8, adopted-style-sheets in components, hydrate und
+  theme-default auf 1.2.0-rc.9 (wie KoliBri), `@public-ui/react-v19` → `@public-ui/react`, Tabellen-Patch in der
+  korrigierten Fassung (public-ui/kolibri#11858).
+- PR #58: `fragment-dedup.mjs` gibt die 45 `KOL-*`-Schlüssel als Fragment-Listen aus (16 gemeinsame Fragmente ab 1 KB,
+  bis zu 18 Komponenten je Fragment); die Fink-Overrides hängen als letztes Fragment an. Gemessen wie oben, jetzt mit dem
+  Build statt der Nachbildung: Theme-CSS S1 −0,1 %, S2 −26,8 %, S3 −19,6 %, S4 −24,7 %, S5 −38,3 % (499.100 → 308.159 B),
+  gesamt −0,0 … −19,3 %; 0 Abweichungen (1.089 Elemente, 18 Eigenschaften). Theme-Chunk 37,7 → 37,9 KB gzip (0.6.1: 38,0 KB, Budget 38 KB).
+- Release 0.6.0 (PR #59); 0.6.1 (PR #60) behebt einen Typfehler mit KoliBri-Themes ab beta.8, deren Theme-Map auch
+  Lade-Funktionen erlaubt (fiel beim Anheben der Website auf: `base: BWSt`, `DesyV11`, `KERN_V2`).
+- Website (fink-design-system.github.io PR #44) auf 0.6.1.
+
+Abweichend von Schritt 3: Die `FINK-*`-Schlüssel der eigenen Komponenten bleiben je ein Sheet über `applyFinkTheme`
+(PROPERTIES und GLOBAL teilen sich dort schon alle eigenen Komponenten); Fragment-Listen dafür sind nicht umgesetzt, ihr
+Nutzen ist nicht gemessen.
+
 ### A5 · Build-Teilmenge als Opt-in
 
 **Repository:** `fink-design-system/component-library`.
@@ -415,7 +449,15 @@ kol-theme-global, kol-theme-component, kol-forced-colors, kol-theme-forced-color
   legte die `FINK-*`-Schlüssel nur bei `base: 'fink'` bei. Bei Themes mit `base: 'kolibri'` oder einem fremden
   KoliBri-Theme (fast alle Marken-Themes der Website) hätten die Fink-Komponenten sonst Farben und Typografie verloren.
   Jetzt bekommt jede Grundlage sie (Amsterdam: 43 von 43 Schlüsseln, ohne Fix 0).
-- Offen: `GLOBAL` in Fink-Shadow-Roots (Schritt 3, sichtbare Änderung, Abnahme durch den Auftraggeber).
+- Schritt 3 umgesetzt (15.12.2026, component-library PR #55, Release 0.5.4, Vorher/Nachher vom Auftraggeber
+  abgenommen): Fink-Komponenten bekommen je Shadow Root PROPERTIES, `GLOBAL` und `FINK-<TAG>` wie KoliBris, im Browser
+  (`applyFinkTheme`), in `@fink-ui/hydrate` und im SSR-Bundle; bis zum Registrieren des Themes bleiben sie versteckt
+  (nicht bei Server-Rendering). Nebenbei behoben: Stencil hängt das Komponenten-CSS erst beim ersten Rendern an, das
+  Theme legte vorher die Layer-Reihenfolge fest (`kol-theme-*` unter `kol-component`); jetzt steht die Reihenfolge vorn.
+  Gefunden mit B6 (`fink-calendar`). Sichtbar (Chromium, 96 Proben, 22 Eigenschaften): Theme-Schrift statt
+  Browser-Standard in 6 Komponenten (26 Werte), Höhe +2/+4 px in `fink-grid`/`fink-stack` (6), Deckkraft deaktivierter
+  Elemente aus `GLOBAL` in `fink-calendar` 0,6 → 0,5 (12) und `fink-transfer-list` 1 → 0,5 (1). SSR-Bundle 346.957 →
+  355.055 B min (+2,3 %), 41.570 → 42.674 B gzip (+2,7 %); B6 in Chromium, Firefox und WebKit ohne Abweichung.
 
 ### B2 · Layer-Reihenfolge im Dokument absichern
 
@@ -628,6 +670,28 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
   `@public-ui/components` (z. B. `kol-alert`) enthält ein `@font-face` für `kolicons` mit relativer URL. Chromium und
   Firefox ignorieren `@font-face` im Shadow Root, WebKit lädt es. Das besteht schon mit 0.4.0. Die KoliBri-Icons
   erscheinen trotzdem (über das `@font-face` aus `fink.css` im Dokument; Screenshot der Vue-Vorlage in WebKit).
+  Abgefangen in Fink (fink-design-system/component-library#51): `clean-dist.mjs` entfernt das `@font-face` aus dem
+  gebündelten KoliBri-CSS (164 Stück); WebKit-Lauf danach ohne Ausnahme grün, je Build-Ausgabe 15,9 KB min, rund
+  4,5 KB gzip weniger (Summe aller Chunks). Für die K-Liste bleibt: KoliBri sollte es im Komponenten-CSS nicht führen.
+- Vorschlag für die K-Liste, `<div>` der Statusmeldung in `<tbody>` (lokal geprüft am Collection-Build von
+  `@public-ui/components` 5.0.0-beta.7, `internal/functional-components/table-stateless/component.js`): den Loader vor
+  die `<table>` in den Scroll-Container setzen und dort positionieren (`.kol-table__scroll-container:has(…--shown)`
+  statt `.kol-table__body:has(…)`). Eine eigene `<tr>` im `<tbody>` wäre gültiges HTML, zählte aber als Tabellenzeile
+  (Zeilenanzahl für Screenreader, Zebra-Muster).
+- Ursache „Datenzeilen erst im Browser“ (`kol-table-stateful`): `watchData` berechnet `sortedData` per
+  `setTimeout(this.updateSortedData)`; der erste Render (im SSR der einzige) sieht eine leere Liste. Vorschlag für die
+  K-Liste: am Ende von `componentWillLoad` zusätzlich `sortedData` synchron setzen
+  (`sortRows(this.data, this.sortData, this.disableSort)`, ohne Ereignis; das spätere `updateSortedData` meldet
+  `sortChange` wie bisher).
+- Beide Vorschläge lokal geprüft (14.12.2026, nichts in `public-ui/kolibri`): eingesetzt in den ESM-Build und die
+  Collection von `@public-ui/components` 5.0.0-beta.7 sowie in `@public-ui/hydrate` 5.0.0-beta.7, Fink-Komponenten und
+  Theme neu gebaut, B6 ohne Ausnahmen (`KNOWN` leer): Chromium, Firefox und WebKit je 0 Abweichungen. Danach Pakete
+  wiederhergestellt. Offen für den KoliBri-PR: Der Loader deckt jetzt die ganze Tabelle samt Kopf ab statt nur
+  `<tbody>` (sichtbare Änderung im Ladezustand); die Snapshots von KoliBri ändern sich.
+- Entscheidung Auftraggeber (14.12.2026): beide Tabellen-Fixes als pnpm-Patch in Fink, bis KoliBri sie enthält
+  (fink-design-system/component-library#53, Release 0.5.3). Patches für `@public-ui/components` (ESM-Build und
+  Collection) und `@public-ui/hydrate`; `@fink-ui/hydrate` liefert den gepatchten KoliBri-Hydrate-Build mit, weil ein
+  pnpm-Patch nur im Workspace wirkt. B6 seitdem ohne Ausnahmen (`KNOWN` leer) in Chromium, Firefox und WebKit.
 
 ### B7 · Bundle auf das Minimum optimieren
 
@@ -641,7 +705,8 @@ Slot-Inhalte ausgenommen), `poc/ssr-slot.mjs`. Props je Komponente aus `dist/doc
    mehreren Hosts als eine Regel mit `@scope (:is(host-a, host-b, …))` ausgeben – z. B. `.kol-button`-Teile, die in
    4.269 Selektoren fremder Komponenten vorkommen. Reihenfolge-Abhängigkeiten wie unter 1 beachten.
 3. lightningcss mit Browser-Zielen (kann Syntax kürzen) und ohne unnötige Vendor-Präfixe.
-4. Optional: Teilmenge je Projekt (wie A5) auch für das SSR-Bundle.
+4. Optional: Teilmenge je Projekt (wie A5) auch für das SSR-Bundle. Zurückgestellt (Entscheidung Auftraggeber,
+   14.12.2026).
 
 **Abnahme:** Größe (min, gzip, Brotli) und Browser-Kosten (`poc/ssr-perf.mjs`: Parse, Style-Recalc, erstes Bild)
 je Schritt protokolliert; heute Stufe 1: 534 KB min, 42,9 KB gzip, 28,8 KB Brotli, 37 ms Parse, 69 ms Recalc
@@ -687,7 +752,9 @@ funktioniert. Die `@scope`-Variante folgt mit fink-design-system/component-libra
   `kol-table-stateful` (deckt sich mit dem SSR-Markup der 119 Proben). Gemessen am lokalen Build (gzip 9, Brotli 11):
   388,4 → 346,9 KB min (−10,7 %), 43,98 → 41,47 KB gzip, 31,64 → 31,01 KB Brotli. Gegenüber Stufe 1 jetzt 35 % kleiner,
   gzip 1,4 KB kleiner, Brotli 2,2 KB größer. B6 danach in Chromium, Firefox und WebKit ohne Abweichung (WebKit ohne die
-  bekannten kolicons-404).
+  bekannten kolicons-404). Browser-Kosten (119 Proben, Chromium 158, CPU 4×, Median aus 7, zwei Reihen): Parse
+  13,4/14,5 → 12,1/12,4 ms, Style-Recalc 272/274 → 261/248 ms, FCP 300/308 → 288/280 ms. Umgesetzt in
+  fink-design-system/component-library#50.
 
 ### B8 · Host-Regeln nach der Hydration (später)
 
