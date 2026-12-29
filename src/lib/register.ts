@@ -234,7 +234,7 @@ const setConfigureTheme = (themeName: string, options: RegisterThemeOptions): vo
 			 * Whether the application preset an option that 'auto' detection ignores — readable only
 			 * before the defaults merge fills the unset ones.
 			 */
-			const hasPreset = [options.cache, options.encroachCss, options.mode, options.name].some((value) => value !== undefined);
+			const hasPreset = [options.cache, options.encroachCss, options.loglevel, options.mode, options.name].some((value) => value !== undefined);
 
 			/**
 			 * Set the theming option defaults, if they are undefined or invalid.
@@ -365,6 +365,7 @@ export const register = (
 							cache: options.theme?.cache,
 							detect: options.theme?.detect,
 							encroachCss: options.theme?.encroachCss,
+							loglevel: options.theme?.loglevel,
 							mode: options.theme?.mode,
 							name: options.theme?.name,
 						},
