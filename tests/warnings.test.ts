@@ -117,6 +117,21 @@ describe('Test: false-positive theme warnings', () => {
 			}, 100);
 		});
 
+		it('a registered theme without styles does not warn and is cached', function (done) {
+			this.timeout(1000);
+			void register(createTheme('leer', {}), []);
+			const elm = document.createElement('my-component');
+			document.body.appendChild(elm);
+			setThemeStyle(elm, themeDetails('leer'));
+			elm.classList.add('hydrated');
+			setTimeout(() => {
+				assert.equal(countWarnings(warnings.list, 'is not registered'), 0);
+				assert.ok(STORE.A11yUi.CSS_STYLE_CACHE.get('leer')?.has('MY-COMPONENT'), 'styles are cached');
+				elm.remove();
+				done();
+			}, 100);
+		});
+
 		it('a connected element with an unregistered theme warns', function (done) {
 			this.timeout(1000);
 			const elm = document.createElement('my-component');

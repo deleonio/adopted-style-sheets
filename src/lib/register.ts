@@ -81,6 +81,10 @@ export const setTheme = (
 ): string => {
 	validateThemeName(name);
 	if (typeof map === 'object' && map !== null) {
+		// Auch ein Theme ohne CSS (leer oder nur Lazy-Loader) gilt als registriert.
+		if (!STORE.A11yUi.THEMES.has(name)) {
+			STORE.A11yUi.THEMES.set(name, new Map());
+		}
 		const tagNames = Object.getOwnPropertyNames(map) as Generic.Theming.Props<string, string>[];
 		tagNames.forEach((tagName) => {
 			const cssStyle = map[tagName];
