@@ -204,7 +204,9 @@ const setThemeStyleAfterHydrated = (elm: HTMLElement, themeDetails: ThemeDetails
 
 		encroachStyles(shadow, STYLES, themeDetails.encroachCss);
 
-		if (themeDetails.cache === true) {
+		// Ohne Cache-Eintrag läuft jedes weitere Element wieder durch die Prüfung oben: ein entferntes Element
+		// darf die Warnung für ein eingehängtes nicht verschlucken.
+		if (themeDetails.cache === true && STORE.A11yUi.THEMES.has(themeName)) {
 			let styleCache = STORE.A11yUi.CSS_STYLE_CACHE.get(themeName);
 			if (!styleCache) {
 				styleCache = new Map();
