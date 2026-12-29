@@ -58,6 +58,13 @@ jobs:
         if: steps.version.outputs.skip == 'false'
         run: pnpm install --frozen-lockfile
 
+      - name: Format, lint and unused code
+        if: steps.version.outputs.skip == 'false'
+        run: |
+          pnpm format
+          pnpm lint
+          pnpm unused
+
       - name: Run tests
         if: steps.version.outputs.skip == 'false'
         run: npm test
