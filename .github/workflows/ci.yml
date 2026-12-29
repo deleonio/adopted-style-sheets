@@ -31,8 +31,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Format
+        run: pnpm format
+
       - name: Lint
         run: pnpm lint
+
+      - name: Unused code and dependencies
+        run: pnpm unused
 
       - name: Test with coverage
         run: npm run test:coverage

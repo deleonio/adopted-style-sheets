@@ -81,6 +81,10 @@ export const setTheme = (
 ): string => {
 	validateThemeName(name);
 	if (typeof map === 'object' && map !== null) {
+		// Auch ein Theme ohne CSS (leer oder nur Lazy-Loader) gilt als registriert.
+		if (!STORE.A11yUi.THEMES.has(name)) {
+			STORE.A11yUi.THEMES.set(name, new Map());
+		}
 		const tagNames = Object.getOwnPropertyNames(map) as Generic.Theming.Props<string, string>[];
 		tagNames.forEach((tagName) => {
 			const cssStyle = map[tagName];
@@ -227,10 +231,10 @@ const setConfigureTheme = (themeName: string, options: RegisterThemeOptions): vo
 			options !== null
 		) {
 			/**
-			 * Whether the application preset a theme name — readable only before the defaults
-			 * merge replaces an unset name with the theme's own name.
+			 * Whether the application preset an option that 'auto' detection ignores — readable only
+			 * before the defaults merge fills the unset ones.
 			 */
-			const presetName = options.name;
+			const hasPreset = [options.cache, options.encroachCss, options.loglevel, options.mode, options.name].some((value) => value !== undefined);
 
 			/**
 			 * Set the theming option defaults, if they are undefined or invalid.
@@ -257,7 +261,7 @@ const setConfigureTheme = (themeName: string, options: RegisterThemeOptions): vo
 					STORE.A11yUi.Theme = options;
 					log.info(`[Theming] Theme "${themeName}" was set as default theme.`);
 				}
-			} else if (typeof presetName === 'string' && !presettingWarning) {
+			} else if (hasPreset && !presettingWarning) {
 				presettingWarning = true;
 				log.warn(`[Theming] The presetting of theme options is only relevant by using 'fixed' detection mode.`);
 			}
@@ -339,37 +343,41 @@ export const register = (
 	}
 	// Patching theme styles is allowed within every register() call; only patches outside of it stay locked.
 	lockThemePatching = false;
-	if (typeof themes === 'function') {
-		themes = new Set([themes]);
-	} else if (Array.isArray(themes)) {
-		themes = new Set(themes);
+	try {
+		if (typeof themes === 'function') {
+			themes = new Set([themes]);
+		} else if (Array.isArray(themes)) {
+			themes = new Set(themes);
+		}
+		if (themes instanceof Set) {
+			themes.forEach((theme: (patchTheme: Generic.Theming.Patch<string, string, string>) => string) => {
+				if (typeof theme === 'function' && theme.length === 1) {
+					setConfigureTheme(
+						theme((name: string, map: Generic.Theming.Map<string, string>, patchOptions?: Generic.Theming.PatchOptions, features?: FeatureFlags) => {
+							if (features) {
+								// Pin the theme's feature-flag defaults per theme name (accumulate, later wins per key).
+								// This is the single source resolved later per element by getFeatureFlag / getThemeFeatures.
+								STORE.A11yUi.THEME_FEATURES[name] = mergeFeatureFlags(STORE.A11yUi.THEME_FEATURES[name], features);
+							}
+							return setTheme(name, map, patchOptions, options);
+						}),
+						{
+							cache: options.theme?.cache,
+							detect: options.theme?.detect,
+							encroachCss: options.theme?.encroachCss,
+							loglevel: options.theme?.loglevel,
+							mode: options.theme?.mode,
+							name: options.theme?.name,
+						},
+					);
+				} else {
+					log.error(`[Theming] An attempt was made to load an incompatible theme.`);
+				}
+			});
+		}
+	} finally {
+		lockThemePatching = true;
 	}
-	if (themes instanceof Set) {
-		themes.forEach((theme: (patchTheme: Generic.Theming.Patch<string, string, string>) => string) => {
-			if (typeof theme === 'function' && theme.length === 1) {
-				setConfigureTheme(
-					theme((name: string, map: Generic.Theming.Map<string, string>, patchOptions?: Generic.Theming.PatchOptions, features?: FeatureFlags) => {
-						if (features) {
-							// Pin the theme's feature-flag defaults per theme name (accumulate, later wins per key).
-							// This is the single source resolved later per element by getFeatureFlag / getThemeFeatures.
-							STORE.A11yUi.THEME_FEATURES[name] = mergeFeatureFlags(STORE.A11yUi.THEME_FEATURES[name], features);
-						}
-						return setTheme(name, map, patchOptions, options);
-					}),
-					{
-						cache: options.theme?.cache,
-						detect: options.theme?.detect,
-						encroachCss: options.theme?.encroachCss,
-						mode: options.theme?.mode,
-						name: options.theme?.name,
-					},
-				);
-			} else {
-				log.error(`[Theming] An attempt was made to load an incompatible theme.`);
-			}
-		});
-	}
-	lockThemePatching = true;
 	if (options.features) {
 		// Global app-level override only — NOT theme flags (those stay in THEME_FEATURES and are
 		// resolved per element on read). The override wins per key over any theme-pinned flag.

@@ -74,8 +74,7 @@ describe('Test: lazy and fragmented theme styles', () => {
 	it('shows the component without theme styles when the loader fails', async () => {
 		await register(createTheme('lazy', { 'MY-ALERT': () => Promise.reject(new Error('offline')) }), [], { theme: { loglevel: 'silent' } });
 		const elm = mount('my-alert');
-		// Der Styling-Task wird abgeschlossen (in Browsern wird damit die Sichtbarkeit zurückgesetzt; happy-dom setzt
-		// `setProperty('visibility', null)` nicht zurück, das prüft der Browser-POC in docs/studie-download-size).
+		// Der Styling-Task wird abgeschlossen; damit wird die Sichtbarkeit zurückgesetzt.
 		await waitFor(() => elm.dataset.themed === '');
 		assert.equal(STORE.A11yUi.STYLING_TASK_QUEUE.has(elm), false);
 	});
